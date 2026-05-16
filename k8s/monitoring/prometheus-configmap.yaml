@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: microrestaurante
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    scrape_configs:
+      - job_name: 'ms-usuarios'
+        static_configs:
+          - targets: ['ms-usuarios-service:3001']
+        metrics_path: '/metrics'
+      - job_name: 'ms-productos'
+        static_configs:
+          - targets: ['ms-productos-service:3002']
+        metrics_path: '/metrics'
+      - job_name: 'ms-pedidos'
+        static_configs:
+          - targets: ['ms-pedidos-service:3003']
+        metrics_path: '/metrics'

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Panel de Control - MicroRestaurante</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .seccion-admin {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark px-4 mb-4 shadow">
+        <span class="navbar-brand fw-bold">🚀 Panel <span id="rol-titulo"></span> - MicroRestaurante</span>
+        <button onclick="localStorage.clear(); location.href='login.html'"
+            class="btn btn-outline-danger btn-sm">Salir</button>
+    </nav>
+
+    <div class="container-fluid px-4">
+        <div class="row">
+            <div id="columna-formularios" class="col-md-4 seccion-admin">
+                <div class="card p-3 shadow-sm border-primary mb-4">
+                    <h5 class="text-primary fw-bold">👥 Registrar Staff (3001)</h5>
+                    <hr>
+                    <input type="text" id="n-nom" class="form-control mb-2" placeholder="Nombre completo">
+                    <input type="email" id="n-ema" class="form-control mb-2" placeholder="Email">
+                    <input type="password" id="n-pas" class="form-control mb-2" placeholder="Contraseña">
+                    <button onclick="crearStaff()" class="btn btn-primary w-100">Crear Staff</button>
+                </div>
+
+                <div class="card p-3 shadow-sm border-success mb-4">
+                    <h5 class="text-success fw-bold">🍲 Nuevo Plato (3002)</h5>
+                    <hr>
+                    <input type="text" id="p-nom" class="form-control mb-2" placeholder="Nombre del plato">
+                    <input type="number" id="p-pre" class="form-control mb-2" placeholder="Precio">
+                    <input type="text" id="p-img" class="form-control mb-2" placeholder="URL Imagen">
+                    <textarea id="p-des" class="form-control mb-3" rows="2"
+                        placeholder="Descripción corta..."></textarea>
+                    <button onclick="crearPlato()" class="btn btn-success w-100">Publicar Plato</button>
+                </div>
+            </div>
+
+            <div class="col-md-8" id="columna-tablas">
+                <div class="card shadow-sm p-3 mb-4">
+                    <h5 class="fw-bold text-secondary">📋 Pedidos Entrantes (3003)</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>Platos a Cocinar</th>
+                                    <th>Total</th>
+                                    <th>Estado</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-pedidos"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm p-3 mb-4 seccion-admin">
+                    <h5 class="fw-bold text-success">🍲 Gestión de Menú (3002)</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Precio</th>
+                                    <th>Estado</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-inventario"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm p-3 seccion-admin">
+                    <h5 class="fw-bold text-primary">👥 Usuarios del Sistema (3001)</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Email</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-usuarios"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // URLs del Servidor Real
+        const URL_USUARIOS = 'http://localhost:30001/api/usuarios';
+        const URL_PRODUCTOS = 'http://localhost:30002/api/productos';
+        const URL_PEDIDOS = 'http://localhost:30003/api/pedidos';
+
+        const usuarioLogueado = JSON.parse(localStorage.getItem('usuario'));
+
+        function verificarPermisos() {
+            if (!usuarioLogueado) { window.location.href = 'login.html'; return; }
+            const rol = usuarioLogueado.rol.trim().toLowerCase();
+            document.getElementById('rol-titulo').innerText = rol.toUpperCase();
+
+            if (rol === 'admin') {
+                document.querySelectorAll('.seccion-admin').forEach(el => el.style.display = 'block');
+                document.getElementById('columna-tablas').className = 'col-md-8';
+                cargarInventario(); cargarUsuarios();
+            } else {
+                document.getElementById('columna-tablas').className = 'col-md-12';
+            }
+            cargarPedidos();
+        }
+
+        // --- MS-PEDIDOS (3003) ---
+        async function cargarPedidos() {
+            try {
+                const res = await fetch(URL_PEDIDOS);
+                const pedidos = await res.json();
+                document.getElementById('tabla-pedidos').innerHTML = pedidos.map(p => {
+                    let listaPlatos = "";
+                    if (p.detalles && p.detalles.length > 0) {
+                        listaPlatos = `<ul>`;
+                        p.detalles.forEach(item => {
+                            listaPlatos += `<li>${item.cantidad}x ${item.nombre_producto} - $${item.precio_unitario}</li>`;
+                        });
+                        listaPlatos += `</ul>`;
+                    } else {
+                        listaPlatos = `<span class="text-muted small">Sin detalle</span>`;
+                    }
+
+                    return `
+                    <tr>
+                        <td>#${p.id}</td>
+                        <td>${p.cliente || 'Anonimo'}</td>
+                        <td>${listaPlatos}</td>
+                        <td>$${p.total}</td>
+                        <td>
+                            <select onchange="actualizarEstado(${p.id}, this.value)" class="form-select form-select-sm">
+                                <option value="Pendiente" ${p.estado === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                                <option value="En preparación" ${p.estado === 'En preparación' ? 'selected' : ''}>En preparación</option>
+                                <option value="Listo" ${p.estado === 'Listo' ? 'selected' : ''}>Listo</option>
+                                <option value="Entregado" ${p.estado === 'Entregado' ? 'selected' : ''}>Entregado</option>
+                            </select>
+                        </td>
+                        <td><button onclick="eliminarPedido(${p.id})" class="btn btn-outline-danger btn-sm">🗑️</button></td>
+                    </tr>`;
+                }).join('');
+            } catch (e) { console.error("Error pedidos:", e); }
+        }
+
+
+        async function actualizarEstado(id, estado) {
+            const res = await fetch(`${URL_PEDIDOS}/${id}`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ estado })
+            });
+            if(res.ok) cargarPedidos();
+        }
+
+        async function eliminarPedido(id) {
+            if (confirm("¿Eliminar este registro de pedido?")) {
+                await fetch(`${URL_PEDIDOS}/${id}`, { method: 'DELETE' });
+                cargarPedidos();
+            }
+        }
+
+        // --- MS-PRODUCTOS (3002) ---
+        async function cargarInventario() {
+            const res = await fetch(URL_PRODUCTOS);
+            const productos = await res.json();
+            document.getElementById('tabla-inventario').innerHTML = productos.map(p => `
+                <tr>
+                    <td>${p.nombre}</td><td>$${p.precio}</td>
+                    <td>
+                        <button onclick="cambiarDisponibilidad(${p.id}, ${p.disponible ? 0 : 1})" 
+                        class="btn btn-sm ${p.disponible ? 'btn-success' : 'btn-warning'}">
+                            ${p.disponible ? 'Disponible' : 'Agotado'}
+                        </button>
+                    </td>
+                    <td><button onclick="eliminarPlato(${p.id})" class="btn btn-outline-danger btn-sm">🗑️</button></td>
+                </tr>`).join('');
+        }
+
+        async function cambiarDisponibilidad(id, disponible) {
+            await fetch(`${URL_PRODUCTOS}/${id}/disponibilidad`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ disponible })
+            });
+            cargarInventario();
+        }
+
+        async function crearPlato() {
+            const payload = {
+                nombre: document.getElementById('p-nom').value,
+                precio: document.getElementById('p-pre').value,
+                descripcion: document.getElementById('p-des').value,
+                imagen_url: document.getElementById('p-img').value
+            };
+            await fetch(URL_PRODUCTOS, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            alert("Plato creado");
+            location.reload();
+        }
+
+        async function eliminarPlato(id) {
+            if (confirm("¿Borrar plato del menú?")) {
+                await fetch(`${URL_PRODUCTOS}/${id}`, { method: 'DELETE' });
+                cargarInventario();
+            }
+        }
+
+        // --- MS-USUARIOS (3001) ---
+        async function cargarUsuarios() {
+            const res = await fetch(URL_USUARIOS);
+            const usuarios = await res.json();
+            document.getElementById('tabla-usuarios').innerHTML = usuarios.map(u => `
+                <tr>
+                    <td>${u.nombre} <span class="badge bg-info text-dark">${u.rol}</span></td>
+                    <td>${u.email}</td>
+                    <td><button onclick="eliminarUsuario(${u.id})" class="btn btn-danger btn-sm">Eliminar</button></td>
+                </tr>`).join('');
+        }
+
+        async function eliminarUsuario(id) {
+            if (confirm("¿Borrar este usuario?")) {
+                await fetch(`${URL_USUARIOS}/${id}`, { method: 'DELETE' });
+                cargarUsuarios();
+            }
+        }
+
+        async function crearStaff() {
+            const payload = {
+                nombre: document.getElementById('n-nom').value,
+                email: document.getElementById('n-ema').value,
+                password: document.getElementById('n-pas').value,
+                rol: 'staff'
+            };
+            await fetch(`${URL_USUARIOS}/registro`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            alert("Staff registrado");
+            cargarUsuarios();
+        }
+
+        window.onload = verificarPermisos;
+    </script>
+</body>
+
+</html>

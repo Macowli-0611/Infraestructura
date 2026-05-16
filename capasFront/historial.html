@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Pedidos - MicroRestaurante</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.html">🍔 MicroRestaurante</a>
+            <div class="d-flex align-items-center">
+                <a href="index.html" class="btn btn-outline-light btn-sm me-2">Volver al Menú</a>
+                <button onclick="cerrarSesion()" class="btn btn-outline-danger btn-sm">Salir</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row mb-4 text-center">
+            <div class="col-md-8 offset-md-2">
+                <h2 class="fw-bold text-dark">📜 Historial de mis Pedidos</h2>
+                <p class="text-muted">Estado en tiempo real de tus compras (MS-PEDIDOS: 3003).</p>
+                <hr class="w-25 mx-auto border-primary border-2">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-10 offset-md-1">
+                <div class="card shadow-sm border-0" style="border-radius: 15px;">
+                    <div class="card-body p-4">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID Pedido</th>
+                                        <th>Fecha</th>
+                                        <th>Detalles</th>
+                                        <th>Total Pagado</th>
+                                        <th>Estado Actual</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-historial">
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted">Cargando historial...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // URL del Servidor
+        const URL_PEDIDOS = '/api/pedidos';
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+
+        async function cargarHistorial() {
+            const tabla = document.getElementById('tabla-historial');
+
+            if (!usuario) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            try {
+                // LLAMADA AL MS-PEDIDOS (3003) usando el dominio real
+                const res = await fetch(`${URL_PEDIDOS}/usuario/${usuario.id}`);
+
+                if (!res.ok) throw new Error("Error en la respuesta del servidor");
+
+                const pedidos = await res.json();
+
+                if (pedidos.length === 0) {
+                    tabla.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">No has realizado pedidos aún.</td></tr>`;
+                    return;
+                }
+
+                tabla.innerHTML = pedidos.map(p => {
+                    const fechaLocal = new Date(p.fecha).toLocaleString();
+                    let colorBadge = "bg-secondary";
+
+                    // Lógica de colores según estado
+                    if (p.estado === 'En preparación') colorBadge = "bg-warning text-dark";
+                    if (p.estado === 'Listo') colorBadge = "bg-info text-dark";
+                    if (p.estado === 'Entregado') colorBadge = "bg-success";
+                    if (p.estado === 'Pendiente') colorBadge = "bg-primary";
+
+                    let listaPlatos = "";
+                    if (p.detalles && p.detalles.length > 0) {
+                        listaPlatos = `<ul class="list-unstyled mb-0">`;
+                        p.detalles.forEach(item => {
+                            listaPlatos += `<li><small>✔️ ${item.cantidad}x ${item.nombre_producto}</small></li>`;
+                        });
+                        listaPlatos += `</ul>`;
+                    } else {
+                        listaPlatos = `<span class="text-muted small">Sin detalle</span>`;
+                    }
+
+                    return `
+                    <tr>
+                        <td><span class="fw-bold">#${p.id}</span></td>
+                        <td class="small">${fechaLocal}</td>
+                        <td>${listaPlatos}</td>
+                        <td class="fw-bold text-success">$${p.total}</td>
+                        <td><span class="badge ${colorBadge} rounded-pill px-3 py-2">${p.estado}</span></td>
+                    </tr>`;
+
+                }).join('');
+            } catch (e) {
+                console.error("Error historial:", e);
+                tabla.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">⚠️ No se pudo conectar con el Microservicio de Pedidos (Puerto 3003)</td></tr>`;
+            }
+        }
+
+        function cerrarSesion() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        window.onload = cargarHistorial;
+    </script>
+</body>
+
+</html>

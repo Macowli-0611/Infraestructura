@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-productos-service
+  namespace: microrestaurante
+spec:
+  selector:
+    app: ms-productos
+  ports:
+  - port: 3002
+    targetPort: 3002
+    nodePort: 30002
+  type: NodePort

@@ -1,0 +1,57 @@
+# Guía para Actualizar el Frontend y Backend
+
+Tu proyecto está configurado para que los archivos del servidor web (Apache) vivan en una copia separada dentro de la máquina virtual `servidorMenu`. Esto significa que cuando modificas el código en tu Mac, debes "enviarlo" manualmente a la carpeta pública de Apache para que los cambios se reflejen en la web.
+
+## 1. ¿Dónde está la ruta del servidor web?
+La ruta pública desde donde Apache lee el código (HTML, CSS, JS) dentro de la máquina virtual es:
+👉 `/var/www/html/`
+
+Tu código original en tu Mac está sincronizado automáticamente en la máquina virtual en esta ruta:
+👉 `/vagrant/capasFront/`
+
+---
+
+## 2. Pasos para actualizar el código del Frontend
+
+Cada vez que edites un archivo HTML o JavaScript en tu Mac (dentro de la carpeta `capasFront`), debes seguir estos pasos para que los cambios aparezcan en el navegador:
+
+1. **Abre tu terminal** en la carpeta de tu proyecto (`Desktop/proyecto-restaurante`).
+2. **Entra por SSH** a la máquina virtual del menú:
+   ```bash
+   vagrant ssh servidorMenu
+   ```
+3. **Copia los archivos** desde tu carpeta sincronizada hacia la carpeta pública de Apache ejecutando este comando:
+   ```bash
+   sudo cp -r /vagrant/capasFront/* /var/www/html/
+   ```
+4. **(Opcional)** Si modificaste algo importante de configuración, puedes reiniciar Apache para estar seguro:
+   ```bash
+   sudo systemctl restart apache2
+   ```
+5. **Sal de la máquina virtual** escribiendo:
+   ```bash
+   exit
+   ```
+
+---
+
+## 3. Pasos para reiniciar el Backend (Microservicios)
+
+Si en lugar del frontend, modificas el código de algún microservicio en `capasBack` (por ejemplo, `ms-pedidos` o `ms-usuarios`), los cambios **sí se sincronizan de inmediato** porque PM2 los lee directamente desde `/vagrant/`. 
+
+Sin embargo, para que Node.js tome el nuevo código, debes **reiniciar el proceso en PM2**:
+
+1. Entra a la máquina virtual:
+   ```bash
+   vagrant ssh servidorMenu
+   ```
+2. Reinicia todos los microservicios:
+   ```bash
+   pm2 restart all
+   ```
+3. Sal de la máquina:
+   ```bash
+   exit
+   ```
+
+*(Recuerda presionar **Ctrl + Shift + R** en tu navegador para limpiar la caché y ver los cambios reflejados)*

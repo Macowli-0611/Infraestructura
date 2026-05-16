@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: microrestaurante-config
+  namespace: microrestaurante
+data:
+  MS_USUARIOS_URL: "http://ms-usuarios-service:3001"
+  MS_PRODUCTOS_URL: "http://ms-productos-service:3002"

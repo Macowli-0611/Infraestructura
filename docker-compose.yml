@@ -1,0 +1,76 @@
+version: '3.8'
+services:
+  mysql-usuarios:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: 0611
+      MYSQL_DATABASE: dbUsuarios
+    ports:
+      - "3307:3306"
+
+  ms-usuarios:
+    build:
+      context: ./capasBack
+      dockerfile: ms-usuarios/Dockerfile
+    environment:
+      DB_HOST: mysql-usuarios
+      DB_USER: root
+      DB_PASSWORD: "0611"
+      DB_NAME: dbUsuarios
+    ports:
+      - "3001:3001"
+    depends_on:
+      - mysql-usuarios
+
+  mysql-productos:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: 0611
+      MYSQL_DATABASE: dbProductos
+    ports:
+      - "3308:3306"
+
+  ms-productos:
+    build:
+      context: ./capasBack
+      dockerfile: ms-productos/Dockerfile
+    environment:
+      DB_HOST: mysql-productos
+      DB_USER: root
+      DB_PASSWORD: "0611"
+      DB_NAME: dbProductos
+    ports:
+      - "3002:3002"
+    depends_on:
+      - mysql-productos
+
+  mysql-pedidos:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: 0611
+      MYSQL_DATABASE: dbPedidos
+    ports:
+      - "3309:3306"
+
+  ms-pedidos:
+    build:
+      context: ./capasBack
+      dockerfile: ms-pedidos/Dockerfile
+    environment:
+      DB_HOST: mysql-pedidos
+      DB_USER: root
+      DB_PASSWORD: "0611"
+      DB_NAME: dbPedidos
+      MS_USUARIOS_URL: "http://ms-usuarios:3001"
+      MS_PRODUCTOS_URL: "http://ms-productos:3002"
+    ports:
+      - "3003:3003"
+    depends_on:
+      - mysql-pedidos
+      - ms-usuarios
+      - ms-productos
+
+  frontend:
+    build: ./capasFront
+    ports:
+      - "8080:80"

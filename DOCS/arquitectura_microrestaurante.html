@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitectura — MicroRestaurante</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: #e2e0da;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b66;
+    --text-muted: #9b9b96;
+    --teal-50: #e1f5ee; --teal-600: #0f6e56; --teal-800: #085041;
+    --purple-50: #eeedfe; --purple-600: #534ab7; --purple-800: #3c3489;
+    --coral-50: #faece7; --coral-600: #993c1d; --coral-800: #712b13;
+    --amber-50: #faeeda; --amber-600: #ba7517; --amber-800: #854f0b;
+    --red-100: #f7c1c1; --red-600: #a32d2d; --red-800: #791f1f;
+    --gray-50: #f1efe8; --gray-200: #b4b2a9; --gray-600: #5f5e5a;
+    --blue-50: #e6f1fb; --blue-600: #185fa5; --blue-800: #0c447c;
+    --green-50: #eaf3de; --green-600: #3b6d11; --green-800: #27500a;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.6;
+    padding: 2rem 1rem;
+  }
+
+  .page { max-width: 960px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header p { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    background: var(--blue-50);
+    color: var(--blue-800);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+
+  /* Section */
+  .section { margin-bottom: 3rem; }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 0.75rem;
+  }
+  .section-number {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    min-width: 24px;
+  }
+  .section h2 { font-size: 16px; font-weight: 600; }
+  .section p {
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    margin-bottom: 1rem;
+    max-width: 680px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    overflow-x: auto;
+  }
+
+  /* Mermaid override */
+  .mermaid { text-align: center; }
+
+  /* Infrastructure diagram (custom SVG-like HTML) */
+  .infra {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .vm {
+    border-radius: var(--radius);
+    padding: 12px;
+    position: relative;
+  }
+  .vm-teal { background: var(--teal-50); border: 1px solid #5DCAA5; }
+  .vm-purple { background: var(--purple-50); border: 1px solid #AFA9EC; }
+  .vm-coral { background: var(--coral-50); border: 1px solid #F0997B; }
+
+  .vm-header { margin-bottom: 10px; }
+  .vm-name { font-size: 13px; font-weight: 600; }
+  .vm-teal .vm-name { color: var(--teal-800); }
+  .vm-purple .vm-name { color: var(--purple-800); }
+  .vm-coral .vm-name { color: var(--coral-800); }
+  .vm-ip { font-size: 11px; color: var(--text-muted); font-family: monospace; margin-top: 2px; }
+
+  .service {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin-top: 8px;
+  }
+  .service-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .service-detail { font-size: 11px; color: var(--text-secondary); font-family: monospace; margin-top: 1px; }
+
+  .spof-tag {
+    display: inline-block;
+    background: var(--red-100);
+    color: var(--red-800);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-top: 3px;
+  }
+
+  .browser-box {
+    grid-column: 1 / -1;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-600);
+    margin-bottom: 4px;
+  }
+
+  .network-wrapper {
+    grid-column: 1 / -1;
+    border: 1px dashed var(--gray-200);
+    border-radius: var(--radius);
+    padding: 12px;
+    background: var(--bg);
+    position: relative;
+  }
+  .network-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .vms-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .legend { font-size: 11.5px; color: var(--text-muted); margin-top: 0.75rem; }
+
+  /* Critical alerts */
+  .alerts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 0; }
+  .alert {
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .alert-danger { background: #fcebeb; border: 1px solid #f7c1c1; color: var(--red-800); }
+  .alert-warning { background: var(--amber-50); border: 1px solid #FAC775; color: var(--amber-800); }
+  .alert-info { background: var(--blue-50); border: 1px solid #B5D4F4; color: var(--blue-800); }
+  .alert-label { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div style="margin-bottom:8px">
+      <span class="badge">Microservicios</span>
+      <span class="badge">Node.js</span>
+      <span class="badge">MySQL</span>
+      <span class="badge">Vagrant / VMware</span>
+    </div>
+    <h1>Arquitectura del Sistema — MicroRestaurante</h1>
+    <p>Documentación visual de infraestructura, dependencias, flujos y modelo de datos</p>
+  </div>
+
+
+  <!-- ── DIAGRAM 1: Infrastructure ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">01</span>
+      <h2>Infraestructura de nodos</h2>
+    </div>
+    <p>Tres máquinas virtuales Ubuntu 22.04 ARM provisionadas con Vagrant (VMware Desktop en Apple Silicon). Cada VM tiene 1 GB RAM y 2 CPUs. Todas comparten la subred privada <code>192.168.100.0/24</code>. La VM2 actúa como nodo crítico híbrido al alojar tanto el frontend estático, el MS de Productos <em>y</em> la única instancia de MySQL.</p>
+    <div class="card">
+      <div style="text-align:center; padding: 8px 0 14px; font-size:12px; color:var(--text-muted); font-weight:600; letter-spacing:.05em; text-transform:uppercase;">Entorno Host — Apple Silicon (VMware Desktop)</div>
+      <div class="network-wrapper">
+        <div class="network-label">Subred privada · 192.168.100.0/24</div>
+        <div class="browser-box">Cliente — Navegador (Mac Host)</div>
+        <div style="text-align:center; color:var(--text-muted); font-size:20px; line-height:1.2; margin: 4px 0;">↓ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↓ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↓</div>
+        <div class="vms-row">
+
+          <div class="vm vm-teal">
+            <div class="vm-header">
+              <div class="vm-name">servidorUsuarios</div>
+              <div class="vm-ip">VM1 · 192.168.100.2</div>
+            </div>
+            <div class="service">
+              <div class="service-name">MS-Usuarios</div>
+              <div class="service-detail">Node.js · Express · :3001</div>
+            </div>
+            <div class="service" style="background:var(--teal-50);border-color:#9FE1CB">
+              <div class="service-name" style="color:var(--teal-800)">dbUsuarios</div>
+              <div class="service-detail" style="color:var(--teal-600)">→ MySQL en VM2:3306</div>
+            </div>
+          </div>
+
+          <div class="vm vm-purple">
+            <div class="vm-header">
+              <div class="vm-name">servidorMenu ★</div>
+              <div class="vm-ip">VM2 · 192.168.100.3</div>
+            </div>
+            <div class="service">
+              <div class="service-name">Apache (estático)</div>
+              <div class="service-detail">Port 80 · fw :8080</div>
+            </div>
+            <div class="service" style="margin-top:6px">
+              <div class="service-name">MS-Productos</div>
+              <div class="service-detail">Node.js · Express · :3002</div>
+            </div>
+            <div class="service" style="margin-top:6px; border-color: #f7c1c1; background:#fcf0f0;">
+              <div class="service-name" style="color:var(--red-800)">MySQL :3306</div>
+              <div class="service-detail" style="color:var(--red-600)">BD central · 3 esquemas</div>
+              <span class="spof-tag">SPOF</span>
+            </div>
+          </div>
+
+          <div class="vm vm-coral">
+            <div class="vm-header">
+              <div class="vm-name">servidorPedidos</div>
+              <div class="vm-ip">VM3 · 192.168.100.4</div>
+            </div>
+            <div class="service">
+              <div class="service-name">MS-Pedidos</div>
+              <div class="service-detail">Node.js · Express · :3003</div>
+            </div>
+            <div class="service" style="background:var(--coral-50);border-color:#F5C4B3">
+              <div class="service-name" style="color:var(--coral-800)">dbPedidos</div>
+              <div class="service-detail" style="color:var(--coral-600)">→ MySQL en VM2:3306</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="legend">★ Nodo crítico híbrido — aloja frontend, MS-Productos y la única instancia MySQL. Si VM2 falla, todo el sistema cae.</div>
+    </div>
+  </div>
+
+
+  <!-- ── DIAGRAM 2: Microservices Dependency ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">02</span>
+      <h2>Dependencias entre microservicios</h2>
+    </div>
+    <p>MS-Usuarios y MS-Productos son servicios puros sin dependencias entre sí. MS-Pedidos actúa como orquestador y es el único que realiza llamadas inter-servicio vía Axios. No confía en los datos que envía el frontend.</p>
+    <div class="card">
+      <div class="mermaid">
+graph TD
+    FE["👤 Frontend (SPA)\nHTML · JS · Bootstrap 5"]
+
+    FE -->|"POST /api/pedidos\n(checkout)"| PED
+    FE -->|"GET /api/productos\n(ver menú)"| PROD
+    FE -->|"POST /api/login\n(autenticación)"| USR
+
+    PED["🚀 MS-Pedidos\n:3003 — Orquestador\nVM3 · 192.168.100.4"]
+
+    PED -->|"Axios GET /usuarios/{id}\nVerifica existencia del cliente"| USR
+    PED -->|"Axios GET /productos/{id}\nObtiene precio real\n(loop por cada ítem)"| PROD
+
+    USR["👤 MS-Usuarios\n:3001 — Independiente\nVM1 · 192.168.100.2"]
+    PROD["🍽 MS-Productos\n:3002 — Independiente\nVM2 · 192.168.100.3"]
+
+    USR -.->|"dbUsuarios"| DB[("MySQL\n192.168.100.3:3306")]
+    PROD -.->|"dbProductos"| DB
+    PED -.->|"dbPedidos"| DB
+
+    style FE fill:#f1efe8,stroke:#b4b2a9,color:#2C2C2A
+    style PED fill:#faece7,stroke:#D85A30,color:#4A1B0C
+    style USR fill:#e1f5ee,stroke:#1D9E75,color:#04342C
+    style PROD fill:#eeedfe,stroke:#7F77DD,color:#26215C
+    style DB fill:#faeeda,stroke:#BA7517,color:#412402
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ── DIAGRAM 3: Checkout Flow ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">03</span>
+      <h2>Flujo de checkout (creación de orden)</h2>
+    </div>
+    <p>Al hacer clic en "Pagar", el frontend empaqueta el carrito (almacenado en <code>localStorage</code>) y lo envía a MS-Pedidos. Este servicio orquesta dos validaciones en paralelo antes de persistir cualquier dato: verifica que el usuario exista y recalcula los precios reales desde la base de datos, ignorando los precios enviados por el cliente.</p>
+    <div class="card">
+      <div class="mermaid">
+sequenceDiagram
+    participant C as 👤 Cliente (Frontend)
+    participant P as 🚀 MS-Pedidos :3003
+    participant U as 👤 MS-Usuarios :3001
+    participant M as 🍽 MS-Productos :3002
+    participant DB as 🛢 dbPedidos
+
+    Note over C,DB: Flujo crítico — Creación de orden
+
+    C->>P: POST /api/pedidos\n{ id_usuario, items[] }
+
+    activate P
+
+    P->>U: Axios GET /api/usuarios/{id}
+    U-->>P: 200 OK — usuario válido
+
+    loop Por cada producto en el carrito
+        P->>M: Axios GET /api/productos/{id_prod}
+        M-->>P: { precio_real, disponible }
+    end
+
+    Note over P: MS-Pedidos ignora precios del frontend.\nUsa precios reales de BD.
+
+    P->>DB: INSERT INTO pedidos (cabecera)
+    DB-->>P: insertId
+
+    P->>DB: INSERT INTO pedido_detalles (filas)
+    DB-->>P: OK
+
+    P-->>C: 201 Created — pedido confirmado
+
+    deactivate P
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ── DIAGRAM 4: Database Schema ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">04</span>
+      <h2>Modelo de datos</h2>
+    </div>
+    <p>Un único motor MySQL aloja tres esquemas lógicamente separados. No existen Foreign Keys a nivel de base de datos entre esquemas — la integridad referencial se garantiza programáticamente desde los controladores de Node.js (integridad eventual vía Axios antes de cada INSERT).</p>
+    <div class="card">
+      <div class="mermaid">
+erDiagram
+    USUARIOS {
+        int id PK
+        string nombre
+        string email
+        string password_hash
+        string rol
+        datetime created_at
+    }
+
+    PRODUCTOS {
+        int id PK
+        string nombre
+        decimal precio
+        boolean disponible
+        string categoria
+    }
+
+    PEDIDOS {
+        int id PK
+        int id_usuario FK
+        string estado
+        decimal total
+        datetime created_at
+    }
+
+    PEDIDO_DETALLES {
+        int id PK
+        int id_pedido FK
+        int id_producto FK
+        int cantidad
+        decimal precio_unitario
+    }
+
+    USUARIOS ||--o{ PEDIDOS : "realiza"
+    PEDIDOS ||--o{ PEDIDO_DETALLES : "contiene"
+    PRODUCTOS ||--o{ PEDIDO_DETALLES : "referenciado en"
+      </div>
+      <div class="legend" style="margin-top:12px">Nota: Las relaciones FK son lógicas (gestionadas en código Node.js), no restricciones reales de MySQL. El esquema exacto de columnas se infiere de la descripción funcional del documento.</div>
+    </div>
+  </div>
+
+
+  <!-- ── SECTION 5: Critical Alerts ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">05</span>
+      <h2>Puntos críticos de diseño</h2>
+    </div>
+    <p>Alertas identificadas en el documento técnico que requieren atención antes de escalar a producción.</p>
+    <div class="alerts">
+      <div class="alert alert-danger">
+        <div class="alert-label">SPOF — Base de datos</div>
+        MySQL corre en una única VM. Si VM2 falla, todo el sistema pierde persistencia. Solución futura: réplica o migración a BD administrada en la nube.
+      </div>
+      <div class="alert alert-warning">
+        <div class="alert-label">N+1 Query — Admin</div>
+        El endpoint GET /api/pedidos dispara n × m llamadas Axios por pedido y por ítem para resolver nombres. Con 1.000 pedidos puede inundar la red. Solución: colas (RabbitMQ/Kafka) y desnormalización de nombres al momento de la creación.
+      </div>
+      <div class="alert alert-info">
+        <div class="alert-label">Seguridad — Sesión</div>
+        El rol de usuario y el carrito se almacenan en <code>localStorage</code>, editable desde DevTools. Sin JWT, la identidad del comprador puede ser suplantada. Los precios ya están protegidos (se recalculan en el backend).
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ── DIAGRAM 6: Request Lifecycle ── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">06</span>
+      <h2>Ciclo completo de una solicitud del usuario</h2>
+    </div>
+    <p>Desde que el usuario accede al sistema hasta el flujo de checkout, mostrando el recorrido por capas de la arquitectura.</p>
+    <div class="card">
+      <div class="mermaid">
+flowchart LR
+    subgraph Cliente["👤 Cliente (Mac)"]
+      B["Navegador\n:8080"]
+    end
+
+    subgraph VM2["VM2 servidorMenu"]
+      AP["Apache\nSPA estática"]
+      MS_P["MS-Productos\n:3002"]
+      MYSQL[("MySQL\n:3306")]
+    end
+
+    subgraph VM1["VM1 servidorUsuarios"]
+      MS_U["MS-Usuarios\n:3001"]
+    end
+
+    subgraph VM3["VM3 servidorPedidos"]
+      MS_PED["MS-Pedidos\n:3003"]
+    end
+
+    B -->|"1. GET HTML/CSS/JS"| AP
+    B -->|"2. GET productos"| MS_P
+    B -->|"3. POST login"| MS_U
+    B -->|"4. POST checkout"| MS_PED
+
+    MS_U -.->|"dbUsuarios"| MYSQL
+    MS_P -.->|"dbProductos"| MYSQL
+    MS_PED -.->|"dbPedidos"| MYSQL
+
+    MS_PED -->|"5. Axios: valida usuario"| MS_U
+    MS_PED -->|"6. Axios: valida precios"| MS_P
+
+    style VM1 fill:#e1f5ee,stroke:#1D9E75
+    style VM2 fill:#eeedfe,stroke:#7F77DD
+    style VM3 fill:#faece7,stroke:#D85A30
+      </div>
+    </div>
+  </div>
+
+
+  <div style="border-top:1px solid var(--border); padding-top: 1rem; font-size: 12px; color: var(--text-muted); text-align:center;">
+    Generado a partir del documento MANUAL_ARQUITECTONICO_SENIOR.md · MicroRestaurante · Arquitectura de Microservicios
+  </div>
+
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    fontSize: 13,
+    themeVariables: {
+      primaryColor: '#f1efe8',
+      primaryTextColor: '#1a1a18',
+      primaryBorderColor: '#b4b2a9',
+      lineColor: '#6b6b66',
+      secondaryColor: '#eeedfe',
+      tertiaryColor: '#e1f5ee',
+      edgeLabelBackground: '#ffffff',
+      fontSize: '13px',
+    },
+    er: { diagramPadding: 20, layoutDirection: 'TB', minEntityWidth: 100 },
+    sequence: { diagramMarginX: 30, diagramMarginY: 10, actorMargin: 60, width: 150, height: 45, boxMargin: 10, mirrorActors: false, useMaxWidth: true },
+    flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+  });
+</script>
+</body>
+</html>

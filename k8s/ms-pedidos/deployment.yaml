@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-pedidos
+  namespace: microrestaurante
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ms-pedidos
+  template:
+    metadata:
+      labels:
+        app: ms-pedidos
+    spec:
+      containers:
+      - name: ms-pedidos
+        image: microrestaurante/ms-pedidos:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3003
+        env:
+        - name: DB_HOST
+          value: "mysql-pedidos-service"
+        - name: DB_USER
+          value: "root"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: DB_PASSWORD
+        - name: DB_NAME
+          value: "dbPedidos"
+        - name: MS_USUARIOS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: microrestaurante-config
+              key: MS_USUARIOS_URL
+        - name: MS_PRODUCTOS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: microrestaurante-config
+              key: MS_PRODUCTOS_URL
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3003
+          initialDelaySeconds: 10
+          periodSeconds: 5

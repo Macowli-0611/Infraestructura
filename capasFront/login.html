@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MicroRestaurante</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light d-flex align-items-center" style="height: 100vh;">
+
+    <div class="container">
+        <div class="card mx-auto shadow-lg border-0" style="max-width: 400px; border-radius: 15px;">
+            <div class="card-body p-4">
+                <h3 class="text-center fw-bold mb-4">🔐 Iniciar Sesión</h3>
+                <hr>
+
+                <div class="mb-3">
+                    <label class="form-label">Correo Electrónico:</label>
+                    <input type="email" id="email" class="form-control" placeholder="usuario@ejemplo.com">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Contraseña:</label>
+                    <input type="password" id="pass" class="form-control" placeholder="****">
+                </div>
+
+                <button onclick="ejecutarLogin()" class="btn btn-primary w-100 py-2 fw-bold">
+                    Entrar al Sistema
+                </button>
+
+                <div class="mt-3 text-center">
+                    <small class="text-muted">¿No tienes cuenta? <a href="registro.html">Regístrate</a></small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // URL del Microservicio de Usuarios (Puerto 3001)
+        const URL_LOGIN = '/api/usuarios/login';
+
+        async function ejecutarLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('pass').value;
+
+            if (!email || !password) {
+                alert("Por favor completa todos los campos");
+                return;
+            }
+
+            // Limpiamos cualquier sesión vieja antes de empezar
+            localStorage.clear();
+
+            try {
+                console.log("Intentando login en MS-USUARIOS...");
+
+                const res = await fetch(URL_LOGIN, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    console.log("Login exitoso:", data.usuario);
+
+                    // Guardamos el objeto usuario completo para usar su ID y ROL después
+                    localStorage.setItem('usuario', JSON.stringify(data.usuario));
+
+                    // Normalizamos el rol para la redirección
+                    const rolUsuario = data.usuario.rol.toLowerCase().trim();
+
+                    if (rolUsuario === 'admin' || rolUsuario === 'staff') {
+                        window.location.href = "admin.html";
+                    } else {
+                        window.location.href = "index.html";
+                    }
+                } else {
+                    alert("⚠️ " + (data.error || "Credenciales incorrectas"));
+                }
+            } catch (err) {
+                console.error("Error de conexión:", err);
+                alert("❌ Error crítico: No se pudo contactar con el Microservicio de Usuarios (Puerto 3001).");
+            }
+        }
+    </script>
+</body>
+
+</html>

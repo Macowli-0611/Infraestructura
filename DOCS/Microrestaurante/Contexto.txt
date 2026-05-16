@@ -1,0 +1,121 @@
+Gestión de Usuarios 
+
+El sistema debe permitir que los nuevos clientes se registren ingresando nombre, correo, contraseña y teléfono. 
+
+El sistema debe validar que el correo electrónico no esté duplicado en la base de datos. 
+
+El sistema debe permitir el inicio de sesión mediante credenciales cifradas (Login). 
+
+El sistema debe asignar automáticamente el rol de "Cliente" a los usuarios registrados vía web. 
+
+El administrador debe poder crear cuentas para el personal de "Staff" (encargados de cocina). 
+
+El sistema debe restringir el acceso a las funciones de administración según el rol del usuario. 
+
+El sistema debe permitir el cierre de sesión seguro en todos los dispositivos. 
+
+ 
+
+Gestión del Menú (Catálogo) 
+
+El administrador debe poder crear, editar y eliminar productos del menú. 
+
+Cada producto debe tener obligatoriamente nombre, descripción, precio y categoría. 
+
+El sistema debe permitir agrupar los productos por categorías (bebidas, comidas, etc.). 
+
+El cliente debe poder visualizar el menú completo sin necesidad de haber iniciado sesión (opcional) o tras el login. 
+
+El sistema debe permitir marcar un producto como "Agotado" para que no sea visible en el menú de pedidos. 
+
+ 
+
+Gestión de Pedidos (Flujo del Cliente) 
+
+El cliente debe poder seleccionar múltiples productos y añadirlos a un "carrito". 
+
+El sistema debe permitir al cliente modificar la cantidad de productos antes de confirmar el pedido. 
+
+El sistema debe calcular el total de la cuenta de forma automática al añadir productos. 
+
+Al confirmar el pedido, el sistema debe generar un registro único con estado inicial "Recibido". 
+
+El cliente debe poder consultar en tiempo real el estado actual de su pedido. 
+
+El sistema debe mostrar al cliente el historial de sus pedidos anteriores con el detalle de lo consumido. 
+
+ 
+
+Gestión de Cocina y Estados (Staff) 
+
+El usuario Staff debe visualizar una lista de todos los pedidos con estado "Recibido". 
+
+El Staff debe poder cambiar el estado de un pedido a "En Preparación". 
+
+El Staff debe poder cambiar el estado de un pedido a "Listo para Recoger". 
+
+El Staff debe poder marcar un pedido como "Entregado" una vez el cliente lo retire. 
+
+El sistema debe registrar la hora exacta de cada cambio de estado para control de tiempos. 
+
+Administración y Pagos 
+
+El administrador debe poder ver una lista global de todos los pedidos del día. 
+
+El sistema debe permitir filtrar pedidos por fecha, cliente o estado. 
+
+El administrador debe poder visualizar reportes de ventas totales por categorías de productos. 
+
+El sistema debe mostrar al cliente el resumen de su cuenta final con el desglose de impuestos (si aplica). 
+
+El sistema debe permitir al cliente seleccionar un método de pago (aunque la simulación sea ficticia). 
+
+El administrador debe poder gestionar (crear/editar/eliminar) las categorías del menú. 
+
+El sistema debe notificar al cliente (vía web) en el momento exacto en que su pedido cambie a estado "Listo". 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+ 
+
+Diagrama del Flujo del Sistema 
+
+Este es el recorrido que hace un cliente desde que llega al restaurante hasta que paga: 
+
+Inicio: El Cliente entra a la web. 
+
+Registro/Login: Se autentica en el Servicio de Usuarios. 
+
+Consulta: El cliente navega por el Servicio de Menú. 
+
+Selección: Añade platos al carrito (Frontend). 
+
+Creación de Pedido: Se envía la orden al Servicio de Pedidos (Estado: Recibido). 
+
+Cocina (Staff): El encargado ve el pedido y cambia el estado a En Preparación. 
+
+Notificación: El sistema actualiza el estado a Listo para Recoger. 
+
+Entrega: El cliente recoge su comida y el Staff marca como Entregado. 
+
+Cierre: El cliente consulta su cuenta final y el total a pagar. 
+
+Admin: El administrador supervisa el historial y gestiona al personal. 
