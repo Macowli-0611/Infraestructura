@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MicroRestaurante — Presentación Técnica</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   RESET & ROOT VARIABLES
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-dark:    #0a0d14;
+  --bg-card:    #111827;
+  --bg-glass:   rgba(17, 24, 39, 0.85);
+  --border:     rgba(255,255,255,0.08);
+  --border-glow:rgba(230, 126, 34, 0.4);
+
+  --orange:     #e67e22;
+  --orange-light:#f39c12;
+  --orange-glow: rgba(230,126,34,0.15);
+  --green:      #27ae60;
+  --green-light:#2ecc71;
+  --teal:       #16a085;
+  --purple:     #8e44ad;
+  --blue:       #2980b9;
+  --red:        #c0392b;
+
+  --text-1: #f0f4f8;
+  --text-2: #a0aec0;
+  --text-3: #718096;
+
+  --slide-w: 100vw;
+  --slide-h: 100vh;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg-dark);
+  font-family: 'Inter', sans-serif;
+  color: var(--text-1);
+}
+
+/* ═══════════════════════════════════════════
+   PRESENTATION SHELL
+═══════════════════════════════════════════ */
+#presentation {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Progress bar */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--orange), var(--orange-light));
+  transition: width 0.4s ease;
+  z-index: 1000;
+  box-shadow: 0 0 12px var(--orange);
+}
+
+/* Slide counter */
+#slide-counter {
+  position: fixed;
+  bottom: 28px; right: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+  z-index: 1000;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Nav arrows */
+.nav-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px; height: 48px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 1000;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  font-size: 18px;
+  color: var(--text-2);
+}
+.nav-btn:hover { background: var(--orange-glow); border-color: var(--orange); color: var(--orange); }
+#nav-prev { left: 20px; }
+#nav-next { right: 20px; }
+
+/* Slide dots */
+#dots {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 6px;
+  z-index: 1000;
+}
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.dot.active { background: var(--orange); width: 20px; border-radius: 3px; }
+
+/* ═══════════════════════════════════════════
+   SLIDES
+═══════════════════════════════════════════ */
+.slide {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 80px;
+  opacity: 0;
+  transform: translateX(60px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+  overflow: hidden;
+}
+.slide.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: all;
+}
+.slide.exit-left {
+  opacity: 0;
+  transform: translateX(-60px);
+}
+
+/* Ambient background blobs */
+.slide::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══════════════════════════════════════════
+   TYPOGRAPHY HELPERS
+═══════════════════════════════════════════ */
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 100px;
+  margin-bottom: 14px;
+}
+.tag-orange { background: var(--orange-glow); color: var(--orange); border: 1px solid rgba(230,126,34,0.3); }
+.tag-green  { background: rgba(39,174,96,0.12); color: var(--green-light); border: 1px solid rgba(39,174,96,0.3); }
+.tag-blue   { background: rgba(41,128,185,0.12); color: #5dade2; border: 1px solid rgba(41,128,185,0.3); }
+.tag-purple { background: rgba(142,68,173,0.12); color: #bb8fce; border: 1px solid rgba(142,68,173,0.3); }
+.tag-teal   { background: rgba(22,160,133,0.12); color: #48c9b0; border: 1px solid rgba(22,160,133,0.3); }
+.tag-red    { background: rgba(192,57,43,0.12); color: #ec7063; border: 1px solid rgba(192,57,43,0.3); }
+
+.display-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(42px, 6vw, 84px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.section-title {
+  font-size: clamp(28px, 3.5vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.subtitle {
+  font-size: clamp(15px, 1.8vw, 20px);
+  color: var(--text-2);
+  line-height: 1.6;
+  font-weight: 400;
+  max-width: 680px;
+}
+.gradient-text {
+  background: linear-gradient(135deg, var(--orange), var(--orange-light) 50%, #f9ca24);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Cards */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  position: relative;
+  z-index: 1;
+  transition: border-color 0.3s;
+}
+.card:hover { border-color: rgba(230,126,34,0.25); }
+
+.card-sm {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+/* Grid helpers */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; width: 100%; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; width: 100%; }
+
+/* Divider */
+.divider {
+  width: 64px; height: 4px;
+  background: linear-gradient(90deg, var(--orange), var(--orange-light));
+  border-radius: 2px;
+  margin: 16px 0;
+}
+
+/* Pill badges */
+.pill {
+  display: inline-block;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 100px;
+  margin: 3px;
+}
+.pill-orange { background: var(--orange-glow); color: var(--orange); }
+.pill-green  { background: rgba(39,174,96,0.15); color: var(--green-light); }
+.pill-blue   { background: rgba(41,128,185,0.15); color: #5dade2; }
+.pill-purple { background: rgba(142,68,173,0.15); color: #bb8fce; }
+
+/* Code-like text */
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--orange);
+  background: rgba(230,126,34,0.08);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+/* Numbered list item */
+.num-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.num-circle {
+  min-width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--orange-glow);
+  border: 1.5px solid var(--orange);
+  color: var(--orange);
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.num-item p { font-size: 14px; color: var(--text-2); line-height: 1.6; margin-top: 4px; }
+.num-item strong { color: var(--text-1); font-weight: 600; display: block; font-size: 14px; }
+
+/* Icon stat */
+.stat-block {
+  text-align: center;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.stat-number { font-size: 38px; font-weight: 800; line-height: 1; }
+.stat-label  { font-size: 12px; color: var(--text-3); margin-top: 6px; font-weight: 500; letter-spacing: 0.05em; }
+
+/* Endpoint row */
+.endpoint-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.method {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: 4px;
+  min-width: 46px; text-align: center;
+}
+.method-get    { background: rgba(39,174,96,0.15); color: #2ecc71; }
+.method-post   { background: rgba(41,128,185,0.15); color: #5dade2; }
+.method-put    { background: rgba(243,156,18,0.15); color: #f39c12; }
+.method-delete { background: rgba(192,57,43,0.15); color: #ec7063; }
+.endpoint-path { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-2); flex: 1; }
+.endpoint-desc { font-size: 11px; color: var(--text-3); text-align: right; }
+
+/* Flow step */
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+}
+.flow-box {
+  text-align: center;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-width: 120px;
+  flex-shrink: 0;
+}
+.flow-box .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+.flow-box span  { font-size: 11px; color: var(--text-2); font-weight: 500; display: block; }
+.flow-arrow { color: var(--orange); font-size: 18px; padding: 0 8px; flex-shrink: 0; }
+
+/* Timeline */
+.timeline { position: relative; padding-left: 32px; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--orange), transparent);
+}
+.tl-item { position: relative; margin-bottom: 20px; }
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: -28px; top: 6px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 8px var(--orange);
+}
+.tl-item strong { font-size: 14px; color: var(--text-1); display: block; margin-bottom: 4px; }
+.tl-item p { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+
+/* Alert box */
+.alert-box {
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 13px;
+  border-left: 3px solid;
+  margin-bottom: 10px;
+}
+.alert-danger  { background: rgba(192,57,43,0.1);  border-color: var(--red);    color: #f1948a; }
+.alert-warning { background: rgba(243,156,18,0.1); border-color: var(--orange-light); color: #f9ca24; }
+.alert-info    { background: rgba(41,128,185,0.1); border-color: var(--blue);   color: #5dade2; }
+.alert-box strong { display: block; font-weight: 700; margin-bottom: 3px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Tech stack logo */
+.tech-logo {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+}
+.tech-logo .icon { font-size: 22px; }
+
+/* Mermaid wrapper */
+.mermaid-wrap {
+  background: #0e1420;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  overflow: auto;
+  max-height: 360px;
+}
+.mermaid { text-align: center; }
+
+/* K8s pod */
+.k8s-pod {
+  background: linear-gradient(135deg, rgba(41,128,185,0.12), rgba(142,68,173,0.08));
+  border: 1px solid rgba(41,128,185,0.3);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+.k8s-pod .pod-icon { font-size: 26px; display: block; margin-bottom: 6px; }
+.k8s-pod .pod-name { font-size: 12px; font-weight: 700; color: #5dade2; }
+.k8s-pod .pod-detail { font-size: 10px; color: var(--text-3); font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
+
+/* Spark metric */
+.spark-metric {
+  text-align: center;
+  padding: 18px;
+  background: linear-gradient(135deg, rgba(22,160,133,0.1), rgba(39,174,96,0.08));
+  border: 1px solid rgba(22,160,133,0.25);
+  border-radius: 12px;
+}
+.spark-metric .val { font-size: 32px; font-weight: 800; color: var(--green-light); }
+.spark-metric .lbl { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+/* Two-col layout with bigger left */
+.split-60-40 { display: grid; grid-template-columns: 60fr 40fr; gap: 32px; width: 100%; align-items: start; }
+.split-50-50 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; width: 100%; align-items: start; }
+
+/* ═══════════════════════════════════════════
+   SLIDE-SPECIFIC BACKGROUND BLOBS
+═══════════════════════════════════════════ */
+#s1::before  { background: var(--orange); top: -200px; right: -100px; }
+#s2::before  { background: var(--blue);   bottom: -200px; left: -100px; }
+#s3::before  { background: var(--green);  top: -150px; left: 30%; }
+#s4::before  { background: var(--orange); bottom: -200px; right: -50px; }
+#s5::before  { background: var(--green);  top: -200px; right: 20%; }
+#s6::before  { background: var(--purple); bottom: -200px; left: -50px; }
+#s7::before  { background: var(--orange); top: -150px; left: -100px; }
+#s8::before  { background: var(--blue);   bottom: -200px; right: 10%; }
+#s9::before  { background: var(--teal);   top: -150px; right: -100px; }
+#s10::before { background: var(--purple); bottom: -200px; left: 30%; }
+#s12::before { background: var(--orange); bottom: -100px; left: 40%; }
+
+/* ═══════════════════════════════════════════
+   SLIDE CONTENT WRAPPERS
+═══════════════════════════════════════════ */
+.slide-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Stars noise overlay */
+.slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+  z-index: 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ UI CHROME ═══════════════════ -->
+<div id="progress-bar"></div>
+<div id="slide-counter">01 / 11</div>
+<button class="nav-btn" id="nav-prev" onclick="changeSlide(-1)">‹</button>
+<button class="nav-btn" id="nav-next" onclick="changeSlide(1)">›</button>
+<div id="dots"></div>
+
+<!-- ═══════════════════════════════════════════════════
+     PRESENTATION
+═══════════════════════════════════════════════════════ -->
+<div id="presentation">
+
+<!-- ══════════════════════════════════════
+     SLIDE 1 — TITLE
+══════════════════════════════════════ -->
+<div class="slide active" id="s1">
+  <div class="slide-inner" style="text-align:center; align-items:center;">
+    <div>
+      <span class="tag tag-orange">Universidad Autónoma de Occidente · Redes e Infraestructura</span>
+    </div>
+    <div>
+      <div style="font-size: clamp(52px,8vw,110px); margin-bottom: 8px;">🍽️</div>
+      <h1 class="display-title gradient-text" style="margin-bottom:14px;">MicroRestaurante</h1>
+      <p class="subtitle" style="text-align:center; margin: 0 auto 24px;">
+        Sistema de gestión gastronómica distribuido construido sobre <strong style="color:var(--text-1)">arquitectura de microservicios</strong> con Docker, Kubernetes, Prometheus + Grafana y Apache Spark.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <span class="pill pill-orange">Node.js + Express</span>
+        <span class="pill pill-green">MySQL × 3</span>
+        <span class="pill pill-blue">Docker + K8s</span>
+        <span class="pill pill-purple">Prometheus · Grafana · Spark</span>
+      </div>
+    </div>
+    <div style="margin-top:16px; display:flex; gap:24px; justify-content:center;">
+      <div style="text-align:center;">
+        <div style="font-size:11px; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px;">Docente</div>
+        <div style="font-size:14px; font-weight:600;">Heberth Martinez</div>
+      </div>
+      <div style="width:1px; background:var(--border);"></div>
+      <div style="text-align:center;">
+        <div style="font-size:11px; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px;">Equipo</div>
+        <div style="font-size:13px; color:var(--text-2);">S. Manrique · D. Hernández · M. Cardona</div>
+      </div>
+      <div style="width:1px; background:var(--border);"></div>
+      <div style="text-align:center;">
+        <div style="font-size:11px; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px;">Entrega</div>
+        <div style="font-size:14px; font-weight:600;">Final · 2026</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 2 — QUÉ ES / PROBLEMA
+══════════════════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-blue">¿Qué es el proyecto?</span>
+      <h2 class="section-title">Una plataforma digital<br>para gestionar un <span class="gradient-text">restaurante real</span></h2>
+      <div class="divider"></div>
+      <p class="subtitle">MicroRestaurante digitaliza las operaciones completas de un restaurante: desde que el cliente ve el menú hasta que el chef recibe y prepara la orden.</p>
+    </div>
+
+    <div class="split-50-50" style="margin-top:4px;">
+      <div>
+        <div style="font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); margin-bottom:12px;">⚠️ El problema que resuelve</div>
+        <div class="num-item">
+          <div class="num-circle">1</div>
+          <div><strong>Sistemas monolíticos frágiles</strong><p>Un solo fallo derribaba toda la aplicación. Si la base de datos caía, el menú, login y pedidos se perdían juntos.</p></div>
+        </div>
+        <div class="num-item">
+          <div class="num-circle">2</div>
+          <div><strong>Código acoplado e inmantenible</strong><p>Toda la lógica de negocio (usuarios, productos, pedidos) mezclada en un único servidor y una sola base de datos.</p></div>
+        </div>
+        <div class="num-item">
+          <div class="num-circle">3</div>
+          <div><strong>Sin escalabilidad ni observabilidad</strong><p>Imposible escalar solo la parte de pedidos en horas pico, sin métricas ni dashboards de monitoreo.</p></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); margin-bottom:12px;">✅ Lo que hace el sistema</div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="card-sm" style="display:flex; gap:12px; align-items:center;">
+            <span style="font-size:24px;">🧑‍💼</span>
+            <div><div style="font-size:13px; font-weight:600; margin-bottom:2px;">Gestión de usuarios</div><div style="font-size:12px; color:var(--text-3);">Registro, login y roles (admin / staff / cliente)</div></div>
+          </div>
+          <div class="card-sm" style="display:flex; gap:12px; align-items:center;">
+            <span style="font-size:24px;">🍕</span>
+            <div><div style="font-size:13px; font-weight:600; margin-bottom:2px;">Catálogo de productos</div><div style="font-size:12px; color:var(--text-3);">Menú en tiempo real, CRUD, disponibilidad</div></div>
+          </div>
+          <div class="card-sm" style="display:flex; gap:12px; align-items:center;">
+            <span style="font-size:24px;">🛒</span>
+            <div><div style="font-size:13px; font-weight:600; margin-bottom:2px;">Pedidos y checkout</div><div style="font-size:12px; color:var(--text-3);">Carrito, validación de precios, estados</div></div>
+          </div>
+          <div class="card-sm" style="display:flex; gap:12px; align-items:center;">
+            <span style="font-size:24px;">📊</span>
+            <div><div style="font-size:13px; font-weight:600; margin-bottom:2px;">Panel de administración</div><div style="font-size:12px; color:var(--text-3);">Control total: productos, pedidos, usuarios</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 3 — STACK TECNOLÓGICO
+══════════════════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-green">Stack tecnológico</span>
+      <h2 class="section-title">Las tecnologías detrás<br>del <span class="gradient-text">sistema</span></h2>
+      <div class="divider"></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card" style="border-color:rgba(230,126,34,0.25);">
+        <div style="font-size:11px; font-weight:700; color:var(--orange); letter-spacing:.08em; text-transform:uppercase; margin-bottom:14px;">🖥️ Frontend</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="tech-logo"><span class="icon">📄</span> HTML5 + CSS3</div>
+          <div class="tech-logo"><span class="icon">⚡</span> JavaScript Vanilla</div>
+          <div class="tech-logo"><span class="icon">🅱️</span> Bootstrap 5.3</div>
+          <div class="tech-logo"><span class="icon">🔤</span> Google Fonts (Playfair + Poppins)</div>
+        </div>
+        <p style="font-size:12px; color:var(--text-3); margin-top:12px;">SPA funcional · 6 vistas · Fetch API</p>
+      </div>
+
+      <div class="card" style="border-color:rgba(39,174,96,0.25);">
+        <div style="font-size:11px; font-weight:700; color:var(--green-light); letter-spacing:.08em; text-transform:uppercase; margin-bottom:14px;">⚙️ Backend (× 3 microservicios)</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="tech-logo"><span class="icon">🟢</span> Node.js</div>
+          <div class="tech-logo"><span class="icon">🚀</span> Express 5.2</div>
+          <div class="tech-logo"><span class="icon">🐬</span> MySQL 8 + mysql2</div>
+          <div class="tech-logo"><span class="icon">🔗</span> Axios (inter-servicio)</div>
+          <div class="tech-logo"><span class="icon">🌐</span> CORS + Morgan</div>
+        </div>
+        <p style="font-size:12px; color:var(--text-3); margin-top:12px;">Patrón MVC · REST síncrono</p>
+      </div>
+
+      <div class="card" style="border-color:rgba(41,128,185,0.25);">
+        <div style="font-size:11px; font-weight:700; color:#5dade2; letter-spacing:.08em; text-transform:uppercase; margin-bottom:14px;">☁️ Infraestructura & Observabilidad</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="tech-logo"><span class="icon">🐳</span> Docker</div>
+          <div class="tech-logo"><span class="icon">☸️</span> Kubernetes (Minikube)</div>
+          <div class="tech-logo"><span class="icon">📈</span> Prometheus + prom-client</div>
+          <div class="tech-logo"><span class="icon">📊</span> Grafana</div>
+          <div class="tech-logo"><span class="icon">⚡</span> Apache Spark (PySpark)</div>
+        </div>
+        <p style="font-size:12px; color:var(--text-3); margin-top:12px;">ConfigMaps · Secrets · Deployments</p>
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-top:4px;">
+      <div class="stat-block">
+        <div class="stat-number gradient-text">3</div>
+        <div class="stat-label">Microservicios</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-number" style="color:var(--green-light);">3</div>
+        <div class="stat-label">Bases de datos MySQL</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-number" style="color:#5dade2;">6</div>
+        <div class="stat-label">Vistas frontend</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-number" style="color:#bb8fce;">15+</div>
+        <div class="stat-label">Endpoints REST</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 4 — ARQUITECTURA GENERAL
+══════════════════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-orange">Arquitectura</span>
+      <h2 class="section-title">Tres microservicios,<br>tres bases de datos <span class="gradient-text">independientes</span></h2>
+    </div>
+
+    <!-- Infrastructure diagram adapted from arquitectura_microrestaurante.html -->
+    <div class="card" style="padding: 24px; border-color:rgba(230,126,34,0.2);">
+      <!-- Browser -->
+      <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:8px; padding:8px 16px; text-align:center; font-size:13px; font-weight:600; color:var(--text-2); margin-bottom:12px;">
+        👤 Cliente — Navegador
+      </div>
+      <div style="text-align:center; color:var(--orange); font-size:13px; margin-bottom:12px; letter-spacing:0.1em;">
+        ↙ fetch :3001 &nbsp;&nbsp;&nbsp; ↓ fetch :3002 &nbsp;&nbsp;&nbsp; ↘ fetch :3003
+      </div>
+
+      <!-- Three services -->
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
+        <!-- MS-Usuarios -->
+        <div style="background:rgba(22,160,133,0.08); border:1px solid rgba(22,160,133,0.35); border-radius:12px; padding:16px;">
+          <div style="font-size:12px; font-weight:700; color:#48c9b0; margin-bottom:10px; text-transform:uppercase; letter-spacing:.06em;">MS-Usuarios</div>
+          <div style="background:rgba(0,0,0,0.3); border:1px solid rgba(22,160,133,0.2); border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+            <div style="font-size:12px; font-weight:600;">Node.js · Express</div>
+            <div style="font-family:monospace; font-size:11px; color:var(--text-3);">:3001</div>
+          </div>
+          <div style="background:rgba(22,160,133,0.1); border:1px solid rgba(22,160,133,0.25); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:12px; font-weight:600; color:#48c9b0;">🗄️ dbUsuarios</div>
+            <div style="font-family:monospace; font-size:10px; color:var(--text-3);">MySQL :3306</div>
+          </div>
+        </div>
+
+        <!-- MS-Productos -->
+        <div style="background:rgba(142,68,173,0.08); border:1px solid rgba(142,68,173,0.35); border-radius:12px; padding:16px;">
+          <div style="font-size:12px; font-weight:700; color:#bb8fce; margin-bottom:10px; text-transform:uppercase; letter-spacing:.06em;">MS-Productos</div>
+          <div style="background:rgba(0,0,0,0.3); border:1px solid rgba(142,68,173,0.2); border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+            <div style="font-size:12px; font-weight:600;">Node.js · Express</div>
+            <div style="font-family:monospace; font-size:11px; color:var(--text-3);">:3002</div>
+          </div>
+          <div style="background:rgba(142,68,173,0.1); border:1px solid rgba(142,68,173,0.25); border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+            <div style="font-size:12px; font-weight:600; color:#bb8fce;">🗄️ dbProductos</div>
+            <div style="font-family:monospace; font-size:10px; color:var(--text-3);">MySQL :3306</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:11px; font-weight:600;">🌐 Nginx (Frontend)</div>
+            <div style="font-family:monospace; font-size:10px; color:var(--text-3);">:80 → HTML/JS</div>
+          </div>
+        </div>
+
+        <!-- MS-Pedidos -->
+        <div style="background:rgba(230,126,34,0.08); border:1px solid rgba(230,126,34,0.35); border-radius:12px; padding:16px;">
+          <div style="font-size:12px; font-weight:700; color:var(--orange); margin-bottom:10px; text-transform:uppercase; letter-spacing:.06em;">MS-Pedidos ★</div>
+          <div style="background:rgba(0,0,0,0.3); border:1px solid rgba(230,126,34,0.2); border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+            <div style="font-size:12px; font-weight:600;">Node.js · Express</div>
+            <div style="font-family:monospace; font-size:11px; color:var(--text-3);">:3003</div>
+          </div>
+          <div style="background:rgba(230,126,34,0.1); border:1px solid rgba(230,126,34,0.25); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:12px; font-weight:600; color:var(--orange);">🗄️ dbPedidos</div>
+            <div style="font-family:monospace; font-size:10px; color:var(--text-3);">MySQL :3306</div>
+          </div>
+          <div style="text-align:center; margin-top:8px; font-size:10px; color:var(--text-3);">Axios → MS-Usuarios<br>Axios → MS-Productos</div>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:10px; font-size:11px; color:var(--text-3);">★ MS-Pedidos es el orquestador — consulta a los otros dos microservicios antes de guardar cada pedido</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 5 — MS-USUARIOS
+══════════════════════════════════════ -->
+<div class="slide" id="s5">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-teal">Microservicio 1 de 3</span>
+      <h2 class="section-title">MS-Usuarios<br><span style="color:#48c9b0;">Puerto 3001</span> · Gestión de identidades</h2>
+      <div class="divider"></div>
+      <p class="subtitle">Autenticación, roles y datos de clientes. Es un microservicio <em>puro</em> — sin dependencias de los demás.</p>
+    </div>
+    <div class="split-60-40">
+      <div>
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px;">Endpoints REST</div>
+        <div class="endpoint-row"><span class="method method-post">POST</span><span class="endpoint-path">/api/usuarios/registro</span><span class="endpoint-desc">Registrar usuario</span></div>
+        <div class="endpoint-row"><span class="method method-post">POST</span><span class="endpoint-path">/api/usuarios/login</span><span class="endpoint-desc">Autenticar · Roles</span></div>
+        <div class="endpoint-row"><span class="method method-get">GET</span><span class="endpoint-path">/api/usuarios</span><span class="endpoint-desc">Listar (excluye admin)</span></div>
+        <div class="endpoint-row"><span class="method method-get">GET</span><span class="endpoint-path">/api/usuarios/:id</span><span class="endpoint-desc">Obtener por ID</span></div>
+        <div class="endpoint-row"><span class="method method-delete">DEL</span><span class="endpoint-path">/api/usuarios/:id</span><span class="endpoint-desc">Eliminar usuario</span></div>
+        <div class="endpoint-row"><span class="method method-get">GET</span><span class="endpoint-path">/health</span><span class="endpoint-desc">Liveness probe K8s</span></div>
+        <div class="endpoint-row"><span class="method method-get">GET</span><span class="endpoint-path">/metrics</span><span class="endpoint-desc">Prometheus scraping</span></div>
+      </div>
+      <div>
+        <div class="card" style="border-color:rgba(22,160,133,0.3);">
+          <div style="font-size:11px; font-weight:700; color:#48c9b0; margin-bottom:10px; text-transform:uppercase;">🗄️ Tabla: usuarios</div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-2); line-height:1.8;">
+            id &nbsp;&nbsp;&nbsp; INT PK AUTO<br>
+            nombre &nbsp; VARCHAR(255)<br>
+            email &nbsp;&nbsp; VARCHAR UNIQUE<br>
+            password &nbsp;VARCHAR(255)<br>
+            telefono &nbsp;VARCHAR(50)<br>
+            <span style="color:#48c9b0;">rol &nbsp;&nbsp;&nbsp;&nbsp; ENUM</span><br>
+            <span style="color:var(--text-3);">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; admin|staff|cliente</span>
+          </div>
+        </div>
+        <div class="card-sm" style="margin-top:12px;">
+          <div style="font-size:12px; color:var(--text-2);">Login: recibe email + password → SELECT → responde con datos del usuario (sin password). El frontend guarda el <span class="mono">rol</span> en localStorage para redirigir al panel correcto.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 6 — MS-PRODUCTOS
+══════════════════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-purple">Microservicio 2 de 3</span>
+      <h2 class="section-title">MS-Productos<br><span style="color:#bb8fce;">Puerto 3002</span> · Catálogo del menú</h2>
+      <div class="divider"></div>
+      <p class="subtitle">El "corazón visual" del negocio. Gestiona el catálogo de platos, precios y disponibilidad en tiempo real.</p>
+    </div>
+    <div class="split-60-40">
+      <div>
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px;">Endpoints REST</div>
+        <div class="endpoint-row"><span class="method method-get">GET</span><span class="endpoint-path">/api/productos</span><span class="endpoint-desc">Listar todo el menú</span></div>
+        <div class="endpoint-row"><span class="method method-get">GET</span><span class="endpoint-path">/api/productos/:id</span><span class="endpoint-desc">Obtener producto</span></div>
+        <div class="endpoint-row"><span class="method method-post">POST</span><span class="endpoint-path">/api/productos</span><span class="endpoint-desc">Crear nuevo plato</span></div>
+        <div class="endpoint-row"><span class="method method-put">PUT</span><span class="endpoint-path">/api/productos/:id/disponibilidad</span><span class="endpoint-desc">ON/OFF plato</span></div>
+        <div class="endpoint-row"><span class="method method-delete">DEL</span><span class="endpoint-path">/api/productos/:id</span><span class="endpoint-desc">Eliminar plato</span></div>
+        <div style="margin-top:12px;" class="alert-box alert-info">
+          <strong>💡 Lógica clave</strong>
+          El frontend filtra <span class="mono">disponible === 1</span> para mostrar solo lo disponible a clientes. El admin ve todo y puede activar/desactivar platos sin borrarlos.
+        </div>
+      </div>
+      <div>
+        <div class="card" style="border-color:rgba(142,68,173,0.3);">
+          <div style="font-size:11px; font-weight:700; color:#bb8fce; margin-bottom:10px; text-transform:uppercase;">🗄️ Tabla: productos</div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-2); line-height:1.8;">
+            id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; INT PK AUTO<br>
+            nombre &nbsp;&nbsp;&nbsp; VARCHAR(255)<br>
+            precio &nbsp;&nbsp;&nbsp; DECIMAL(10,2)<br>
+            descripcion &nbsp;TEXT<br>
+            imagen_url &nbsp; VARCHAR(500)<br>
+            <span style="color:#bb8fce;">disponible &nbsp; TINYINT(1)</span><br>
+            <span style="color:var(--text-3);">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; DEFAULT 1</span>
+          </div>
+        </div>
+        <div class="card-sm" style="margin-top:12px; display:flex; gap:10px; align-items:center;">
+          <span style="font-size:28px;">🔒</span>
+          <div style="font-size:12px; color:var(--text-2);">Los precios son <strong style="color:var(--text-1)">inmutables desde el cliente</strong>. MS-Pedidos siempre recalcula el precio real desde esta BD, ignorando lo que envía el frontend.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 7 — MS-PEDIDOS + FLUJO
+══════════════════════════════════════ -->
+<div class="slide" id="s7">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-orange">Microservicio 3 de 3</span>
+      <h2 class="section-title">MS-Pedidos<br><span class="gradient-text">Puerto 3003</span> · El orquestador</h2>
+      <div class="divider"></div>
+      <p class="subtitle">El microservicio más crítico. Coordina con los otros dos antes de confirmar cada orden.</p>
+    </div>
+
+    <!-- Checkout flow -->
+    <div class="card" style="border-color:rgba(230,126,34,0.25);">
+      <div style="font-size:11px; font-weight:700; color:var(--orange); letter-spacing:.08em; text-transform:uppercase; margin-bottom:14px;">🔄 Flujo de Checkout — POST /api/pedidos</div>
+      <div class="flow-step">
+        <div class="flow-box" style="border-color:rgba(255,255,255,0.15);">
+          <span class="icon">🧑‍💻</span>
+          <span>Cliente</span>
+          <span style="font-size:10px; color:var(--text-3);">Presiona Pagar</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="border-color:rgba(230,126,34,0.3);">
+          <span class="icon">🚀</span>
+          <span>MS-Pedidos</span>
+          <span style="font-size:10px; color:var(--text-3);">Recibe carrito</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="border-color:rgba(22,160,133,0.3);">
+          <span class="icon">👤</span>
+          <span>MS-Usuarios</span>
+          <span style="font-size:10px; color:var(--text-3);">¿Existe el user?</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="border-color:rgba(142,68,173,0.3);">
+          <span class="icon">🍕</span>
+          <span>MS-Productos</span>
+          <span style="font-size:10px; color:var(--text-3);">Precio real × ítem</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="border-color:rgba(243,156,18,0.3);">
+          <span class="icon">🗄️</span>
+          <span>dbPedidos</span>
+          <span style="font-size:10px; color:var(--text-3);">INSERT confirmado</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="border-color:rgba(39,174,96,0.3);">
+          <span class="icon">✅</span>
+          <span>Respuesta 201</span>
+          <span style="font-size:10px; color:var(--text-3);">Pedido creado</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card-sm">
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px;">Tablas BD</div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-2); line-height:1.7;">
+          <span style="color:var(--orange);">pedidos</span>: id, id_usuario,<br>total, estado, fecha<br><br>
+          <span style="color:var(--orange);">pedido_detalles</span>: id,<br>id_pedido, id_producto,<br>cantidad, precio_unitario
+        </div>
+      </div>
+      <div class="card-sm">
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px;">Estados del pedido</div>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+          <div style="font-size:12px; padding:5px 10px; background:rgba(41,128,185,0.15); border-radius:6px; color:#5dade2;">🟡 Pendiente</div>
+          <div style="font-size:12px; padding:5px 10px; background:rgba(243,156,18,0.15); border-radius:6px; color:#f39c12;">🔶 En preparación</div>
+          <div style="font-size:12px; padding:5px 10px; background:rgba(22,160,133,0.15); border-radius:6px; color:#48c9b0;">✅ Listo</div>
+          <div style="font-size:12px; padding:5px 10px; background:rgba(39,174,96,0.15); border-radius:6px; color:#2ecc71;">📦 Entregado</div>
+        </div>
+      </div>
+      <div class="card-sm">
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px;">Seguridad clave</div>
+        <div style="font-size:13px; color:var(--text-2); line-height:1.6;">
+          Los precios enviados por el cliente son <strong style="color:var(--orange)">ignorados</strong>. MS-Pedidos consulta el precio real directamente desde <span class="mono">dbProductos</span> vía Axios antes de cada INSERT.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 8 — FRONTEND / VISTAS
+══════════════════════════════════════ -->
+<div class="slide" id="s8">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-blue">Capa de presentación</span>
+      <h2 class="section-title">Frontend — <span class="gradient-text">6 vistas HTML</span></h2>
+      <div class="divider"></div>
+      <p class="subtitle">SPA estática servida por Nginx. Cada página consume los microservicios directamente vía <span class="mono">fetch()</span>.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card-sm" style="border-color:rgba(39,174,96,0.3);">
+        <div style="font-size:22px; margin-bottom:8px;">🔑</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">login.html</div>
+        <div style="font-size:12px; color:var(--text-3);">Formulario de acceso. POST a MS-Usuarios → guarda rol en localStorage → redirige según rol (admin/cliente).</div>
+      </div>
+      <div class="card-sm" style="border-color:rgba(39,174,96,0.3);">
+        <div style="font-size:22px; margin-bottom:8px;">📝</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">registro.html</div>
+        <div style="font-size:12px; color:var(--text-3);">Creación de cuenta. POST a /api/usuarios/registro. Detecta email duplicado y muestra error apropiado.</div>
+      </div>
+      <div class="card-sm" style="border-color:rgba(230,126,34,0.3);">
+        <div style="font-size:22px; margin-bottom:8px;">🍽️</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">index.html — Menú</div>
+        <div style="font-size:12px; color:var(--text-3);">GET /api/productos → filtra disponibles → cards interactivas con carrito (localStorage). Fuente: Playfair Display.</div>
+      </div>
+      <div class="card-sm" style="border-color:rgba(230,126,34,0.3);">
+        <div style="font-size:22px; margin-bottom:8px;">🛒</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">pedidos.html — Carrito</div>
+        <div style="font-size:12px; color:var(--text-3);">Muestra ítems del localStorage. POST a /api/pedidos con items + id_usuario. Vacía carrito al confirmar.</div>
+      </div>
+      <div class="card-sm" style="border-color:rgba(41,128,185,0.3);">
+        <div style="font-size:22px; margin-bottom:8px;">📜</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">historial.html</div>
+        <div style="font-size:12px; color:var(--text-3);">Historial personal del cliente. GET /api/pedidos/usuario/:id — muestra estado actual de cada orden.</div>
+      </div>
+      <div class="card-sm" style="border-color:rgba(142,68,173,0.3);">
+        <div style="font-size:22px; margin-bottom:8px;">⚙️</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">admin.html — Panel</div>
+        <div style="font-size:12px; color:var(--text-3);">Panel completo: CRUD productos, ver todos los pedidos, cambiar estados, gestión de usuarios. Solo admins.</div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(41,128,185,0.2); padding:16px;">
+      <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap;">
+        <div style="font-size:12px; color:var(--text-2);">
+          <strong style="color:var(--text-1);">Credenciales de demo:</strong> &nbsp;
+          <span class="mono">admin@restaurante.com</span> / <span class="mono">admin123</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-3);">|</div>
+        <div style="font-size:12px; color:var(--text-2);">
+          <strong style="color:var(--text-1);">Roles disponibles:</strong> &nbsp;
+          <span class="pill pill-orange">admin</span>
+          <span class="pill pill-blue">staff</span>
+          <span class="pill pill-green">cliente</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-3);">|</div>
+        <div style="font-size:12px; color:var(--text-2);">Nginx sirve el static en <span class="mono">:80</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 9 — DOCKER + KUBERNETES
+══════════════════════════════════════ -->
+<div class="slide" id="s9">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-blue">Infraestructura moderna</span>
+      <h2 class="section-title">Docker + <span style="color:#5dade2;">Kubernetes</span></h2>
+      <div class="divider"></div>
+      <p class="subtitle">Cada microservicio corre en su propio contenedor. Kubernetes orquesta los pods con alta disponibilidad.</p>
+    </div>
+
+    <div class="split-50-50">
+      <div>
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:12px;">🐳 Docker — Estructura</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <strong>Dockerfile por microservicio</strong>
+            <p>Cada MS tiene su Dockerfile. El contexto de build es <span class="mono">capasBack/</span> para acceder al <span class="mono">package.json</span> compartido.</p>
+          </div>
+          <div class="tl-item">
+            <strong>Imagen Nginx para frontend</strong>
+            <p><span class="mono">FROM nginx:alpine</span> → copia los HTML estáticos → sirve en :80.</p>
+          </div>
+          <div class="tl-item">
+            <strong>MySQL oficial sin Dockerfile</strong>
+            <p>Usa <span class="mono">mysql:8</span> directamente. Las BDs se inicializan con los scripts <span class="mono">setup_db_*.js</span>.</p>
+          </div>
+          <div class="tl-item">
+            <strong>docker-compose.yml local</strong>
+            <p>Para pruebas locales antes de K8s: 7 servicios, redes internas, variables de entorno.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px; font-weight:700; color:var(--text-3); letter-spacing:.08em; text-transform:uppercase; margin-bottom:12px;">☸️ Kubernetes — Manifiestos</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="k8s-pod">
+            <span class="pod-icon">📦</span>
+            <div class="pod-name">Deployment</div>
+            <div class="pod-detail">replicas: 2 / MS<br>liveness + readiness</div>
+          </div>
+          <div class="k8s-pod">
+            <span class="pod-icon">🔌</span>
+            <div class="pod-name">Service</div>
+            <div class="pod-detail">ClusterIP interno<br>DNS: ms-X-service</div>
+          </div>
+          <div class="k8s-pod">
+            <span class="pod-icon">🗺️</span>
+            <div class="pod-name">ConfigMap</div>
+            <div class="pod-detail">DB_HOST, URLs<br>No sensibles</div>
+          </div>
+          <div class="k8s-pod">
+            <span class="pod-icon">🔒</span>
+            <div class="pod-name">Secret</div>
+            <div class="pod-detail">DB passwords<br>base64 encoded</div>
+          </div>
+          <div class="k8s-pod">
+            <span class="pod-icon">💾</span>
+            <div class="pod-name">PVC / PV</div>
+            <div class="pod-detail">Persistencia MySQL<br>por cada BD</div>
+          </div>
+          <div class="k8s-pod">
+            <span class="pod-icon">🌐</span>
+            <div class="pod-name">Ingress</div>
+            <div class="pod-detail">Frontend público<br>acceso externo</div>
+          </div>
+        </div>
+        <div class="card-sm" style="margin-top:10px; font-size:12px; color:var(--text-2);">
+          Las IPs hardcodeadas de Vagrant se reemplazaron por nombres de servicio K8s:<br>
+          <span class="mono" style="font-size:11px;">http://ms-usuarios-service:3001</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 10 — PROMETHEUS + GRAFANA
+══════════════════════════════════════ -->
+<div class="slide" id="s10">
+  <div class="slide-inner">
+    <div>
+      <span class="tag tag-orange">Observabilidad</span>
+      <h2 class="section-title">Prometheus + <span class="gradient-text">Grafana</span></h2>
+      <div class="divider"></div>
+      <p class="subtitle">Monitoreo completo de todos los microservicios. Métricas en tiempo real con dashboards visuales.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card" style="border-color:rgba(230,126,34,0.25);">
+        <div style="font-size:32px; margin-bottom:10px;">📡</div>
+        <div style="font-size:14px; font-weight:700; margin-bottom:8px; color:var(--orange);">prom-client en cada MS</div>
+        <p style="font-size:13px; color:var(--text-2); line-height:1.6; margin-bottom:12px;">Cada microservicio Node.js expone <span class="mono">/metrics</span> usando la librería <span class="mono">prom-client</span>.</p>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:11px; background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; color:#48c9b0; line-height:1.8;">
+          app.get('/metrics',<br>
+          &nbsp;async (req, res) =&gt; {<br>
+          &nbsp;&nbsp;res.set('Content-Type',<br>
+          &nbsp;&nbsp;&nbsp;register.contentType);<br>
+          &nbsp;&nbsp;res.end(await register<br>
+          &nbsp;&nbsp;&nbsp;.metrics());<br>
+          });
+        </div>
+      </div>
+
+      <div class="card" style="border-color:rgba(230,126,34,0.25);">
+        <div style="font-size:32px; margin-bottom:10px;">🔭</div>
+        <div style="font-size:14px; font-weight:700; margin-bottom:8px; color:var(--orange);">Prometheus scraping</div>
+        <p style="font-size:13px; color:var(--text-2); line-height:1.6; margin-bottom:12px;">ConfigMap con scrape_configs cada 15s apuntando a los 3 microservicios dentro del clúster.</p>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:12px; padding:6px 10px; background:rgba(39,174,96,0.1); border-radius:6px; border:1px solid rgba(39,174,96,0.2); font-family:monospace; color:#48c9b0;">
+            ms-usuarios-service:3001
+          </div>
+          <div style="font-size:12px; padding:6px 10px; background:rgba(142,68,173,0.1); border-radius:6px; border:1px solid rgba(142,68,173,0.2); font-family:monospace; color:#bb8fce;">
+            ms-productos-service:3002
+          </div>
+          <div style="font-size:12px; padding:6px 10px; background:rgba(230,126,34,0.1); border-radius:6px; border:1px solid rgba(230,126,34,0.2); font-family:monospace; color:var(--orange);">
+            ms-pedidos-service:3003
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:rgba(230,126,34,0.25);">
+        <div style="font-size:32px; margin-bottom:10px;">📊</div>
+        <div style="font-size:14px; font-weight:700; margin-bottom:8px; color:var(--orange);">Grafana Dashboard</div>
+        <p style="font-size:13px; color:var(--text-2); line-height:1.6; margin-bottom:12px;">Grafana conectado a Prometheus como datasource. Visualiza métricas de todos los servicios.</p>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div class="card-sm" style="font-size:12px;">⏱️ <strong>Latencia HTTP</strong> por endpoint</div>
+          <div class="card-sm" style="font-size:12px;">💾 <strong>Uso de RAM</strong> por pod</div>
+          <div class="card-sm" style="font-size:12px;">🔄 <strong>CPU</strong> event loop lag</div>
+          <div class="card-sm" style="font-size:12px;">✅ <strong>Requests/s</strong> totales</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-sm" style="border-color:rgba(39,174,96,0.3); display:flex; gap:16px; align-items:center;">
+      <span style="font-size:24px;">🏥</span>
+      <div>
+        <div style="font-size:13px; font-weight:600; margin-bottom:3px;">Health Probes en K8s</div>
+        <div style="font-size:12px; color:var(--text-2);">Cada Deployment tiene <span class="mono">livenessProbe</span> y <span class="mono">readinessProbe</span> apuntando a <span class="mono">GET /health</span> — K8s reinicia pods que fallen automáticamente.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 12 — CONCLUSIONES
+══════════════════════════════════════ -->
+<div class="slide" id="s12">
+  <div class="slide-inner" style="align-items:center;">
+    <div style="text-align:center;">
+      <span class="tag tag-orange">Conclusiones</span>
+      <h2 class="section-title" style="text-align:center;">Lo que se logró con<br><span class="gradient-text">MicroRestaurante</span></h2>
+      <div class="divider" style="margin: 16px auto;"></div>
+    </div>
+
+    <div class="grid-4" style="text-align:center;">
+      <div class="stat-block">
+        <div style="font-size:36px; margin-bottom:6px;">🏗️</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Arquitectura limpia</div>
+        <div class="stat-label">3 microservicios MVC independientes</div>
+      </div>
+      <div class="stat-block">
+        <div style="font-size:36px; margin-bottom:6px;">🐳</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Contenedizado</div>
+        <div class="stat-label">Docker + Kubernetes en Minikube</div>
+      </div>
+      <div class="stat-block">
+        <div style="font-size:36px; margin-bottom:6px;">📊</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Observable</div>
+        <div class="stat-label">Prometheus + Grafana en K8s</div>
+      </div>
+      <div class="stat-block">
+        <div style="font-size:36px; margin-bottom:6px;">⚡</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Data-driven</div>
+        <div class="stat-label">Apache Spark + PySpark</div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:8px;">
+      <div class="alert-box alert-danger" style="margin-bottom:0;">
+        <strong>🔴 Punto crítico identificado</strong>
+        Problema N+1 en GET /api/pedidos: con muchos pedidos genera miles de llamadas Axios. Solución futura: colas de mensajes (RabbitMQ/Kafka).
+      </div>
+      <div class="alert-box alert-warning" style="margin-bottom:0;">
+        <strong>🟡 Seguridad pendiente</strong>
+        Sesión vía localStorage es editable desde DevTools. Los precios ya están protegidos backend. Próximo paso: implementar JWT tokens.
+      </div>
+      <div class="alert-box alert-info" style="margin-bottom:0;">
+        <strong>🔵 Preparado para Cloud</strong>
+        La arquitectura de microservicios + K8s está lista para migrar a GKE, EKS o AKS sin cambios en la lógica de negocio.
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center; border-color:rgba(230,126,34,0.3); padding:20px 32px; margin-top:4px;">
+      <p style="font-size:16px; font-weight:500; color:var(--text-2); line-height:1.7; max-width:760px; margin:0 auto;">
+        "Al separar responsabilidades en microservicios independientes con bases de datos aisladas, logramos un sistema donde un componente puede fallar sin derribar los demás — la base de cualquier aplicación
+        <strong style="color:var(--orange)"> cloud-native moderna.</strong>"
+      </p>
+    </div>
+
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
+      <span class="pill pill-orange">Node.js</span>
+      <span class="pill pill-orange">Express 5</span>
+      <span class="pill pill-green">MySQL 8</span>
+      <span class="pill pill-blue">Docker</span>
+      <span class="pill pill-blue">Kubernetes</span>
+      <span class="pill pill-orange">Prometheus</span>
+      <span class="pill pill-orange">Grafana</span>
+      <span class="pill pill-purple">Apache Spark</span>
+      <span class="pill pill-green">PySpark</span>
+      <span class="pill pill-blue">Nginx</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- end #presentation -->
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+// ── Mermaid init ──
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'dark',
+  fontFamily: 'Inter, sans-serif',
+  fontSize: 12,
+  themeVariables: {
+    primaryColor: '#1a2332',
+    primaryTextColor: '#f0f4f8',
+    primaryBorderColor: '#334155',
+    lineColor: '#64748b',
+    secondaryColor: '#1e293b',
+    tertiaryColor: '#0f172a',
+    edgeLabelBackground: '#1a2332',
+    fontSize: '12px',
+  }
+});
+
+// ── State ──
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total  = slides.length;
+let current  = 0;
+let transitioning = false;
+
+// ── Build dots ──
+const dotsEl = document.getElementById('dots');
+slides.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotsEl.appendChild(d);
+});
+
+function updateUI() {
+  // Counter
+  document.getElementById('slide-counter').textContent =
+    String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+  // Progress
+  document.getElementById('progress-bar').style.width =
+    ((current + 1) / total * 100) + '%';
+  // Dots
+  document.querySelectorAll('.dot').forEach((d, i) =>
+    d.classList.toggle('active', i === current));
+  // Nav buttons
+  document.getElementById('nav-prev').style.opacity = current === 0 ? '0.3' : '1';
+  document.getElementById('nav-next').style.opacity = current === total - 1 ? '0.3' : '1';
+}
+
+function goTo(index) {
+  if (transitioning || index === current || index < 0 || index >= total) return;
+  transitioning = true;
+
+  const dir = index > current ? 1 : -1;
+  const prev = slides[current];
+  const next = slides[index];
+
+  // Animate out
+  prev.classList.remove('active');
+  if (dir > 0) prev.classList.add('exit-left');
+  if (dir < 0) {
+    prev.style.transform = 'translateX(60px)';
+    prev.style.opacity = '0';
+  }
+
+  // Animate in
+  next.style.transform = `translateX(${dir > 0 ? '60px' : '-60px'})`;
+  next.style.opacity = '0';
+  next.style.transition = 'none';
+
+  setTimeout(() => {
+    next.classList.add('active');
+    next.style.transition = '';
+    next.style.transform = 'translateX(0)';
+    next.style.opacity = '1';
+  }, 20);
+
+  setTimeout(() => {
+    prev.classList.remove('exit-left');
+    prev.style.transform = '';
+    prev.style.opacity = '';
+    current = index;
+    updateUI();
+    transitioning = false;
+  }, 520);
+}
+
+function changeSlide(dir) { goTo(current + dir); }
+
+// ── Keyboard ──
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+    e.preventDefault(); changeSlide(1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault(); changeSlide(-1);
+  }
+});
+
+// ── Touch/swipe ──
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 60) changeSlide(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+// ── Init ──
+updateUI();
+
+// Animate first slide entrance
+slides[0].style.transform = 'translateX(0)';
+slides[0].style.opacity = '1';
+</script>
+</body>
+</html>

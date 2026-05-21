@@ -3,10 +3,15 @@ services:
   mysql-usuarios:
     image: mysql:8
     environment:
-      MYSQL_ROOT_PASSWORD: 0611
+      MYSQL_ROOT_PASSWORD: "0611"
       MYSQL_DATABASE: dbUsuarios
     ports:
       - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p0611"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   ms-usuarios:
     build:
@@ -18,17 +23,27 @@ services:
       DB_PASSWORD: "0611"
       DB_NAME: dbUsuarios
     ports:
-      - "3001:3001"
+      - "4001:3001"
+    networks:
+      default:
+        aliases:
+          - ms-usuarios-service
     depends_on:
-      - mysql-usuarios
+      mysql-usuarios:
+        condition: service_healthy
 
   mysql-productos:
     image: mysql:8
     environment:
-      MYSQL_ROOT_PASSWORD: 0611
+      MYSQL_ROOT_PASSWORD: "0611"
       MYSQL_DATABASE: dbProductos
     ports:
       - "3308:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p0611"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   ms-productos:
     build:
@@ -40,17 +55,27 @@ services:
       DB_PASSWORD: "0611"
       DB_NAME: dbProductos
     ports:
-      - "3002:3002"
+      - "4002:3002"
+    networks:
+      default:
+        aliases:
+          - ms-productos-service
     depends_on:
-      - mysql-productos
+      mysql-productos:
+        condition: service_healthy
 
   mysql-pedidos:
     image: mysql:8
     environment:
-      MYSQL_ROOT_PASSWORD: 0611
+      MYSQL_ROOT_PASSWORD: "0611"
       MYSQL_DATABASE: dbPedidos
     ports:
       - "3309:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p0611"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   ms-pedidos:
     build:
@@ -64,13 +89,42 @@ services:
       MS_USUARIOS_URL: "http://ms-usuarios:3001"
       MS_PRODUCTOS_URL: "http://ms-productos:3002"
     ports:
-      - "3003:3003"
+      - "4003:3003"
+    networks:
+      default:
+        aliases:
+          - ms-pedidos-service
     depends_on:
-      - mysql-pedidos
-      - ms-usuarios
-      - ms-productos
+      mysql-pedidos:
+        condition: service_healthy
+      ms-usuarios:
+        condition: service_started
+      ms-productos:
+        condition: service_started
 
   frontend:
     build: ./capasFront
     ports:
-      - "8080:80"
+      - "8085:80"
+    depends_on:
+      - ms-usuarios
+      - ms-productos
+      - ms-pedidos
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9095:9090"
+    depends_on:
+      - ms-usuarios
+      - ms-productos
+      - ms-pedidos
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3005:3000"
+    depends_on:
+      - prometheus

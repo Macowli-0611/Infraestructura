@@ -1,0 +1,11 @@
+id_pedido,id_usuario,id_producto,nombre_producto,categoria,cantidad,precio_unitario,total_pedido,estado,fecha
+1,2,1,Hamburguesa Gourmet,Comidas,2,28900,57800,Entregado,2026-05-20
+2,3,7,Limonada de Coco,Bebidas,3,9900,29700,Entregado,2026-05-20
+3,4,12,Volcan de Chocolate,Postres,1,14900,14900,Entregado,2026-05-20
+4,2,2,Pizza Margherita,Comidas,1,24900,24900,Pendiente,2026-05-20
+5,5,10,Soda de Frutos Rojos,Bebidas,2,8900,17800,Entregado,2026-05-20
+6,6,13,Cheesecake de Frutos Rojos,Postres,2,12900,25800,Entregado,2026-05-20
+7,7,3,Parrillada Mixta,Comidas,1,42900,42900,Entregado,2026-05-20
+8,8,9,Cerveza Artesanal IPA,Bebidas,4,11900,47600,Entregado,2026-05-20
+9,2,15,Tiramisu Tradicional,Postres,1,13900,13900,Entregado,2026-05-20
+10,9,4,Pasta Alfredo con Pollo,Comidas,2,29900,59800,Entregado,2026-05-20

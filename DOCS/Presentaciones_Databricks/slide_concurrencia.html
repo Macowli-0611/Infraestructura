@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Impacto de la Concurrencia · MicroRestaurante</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0d14;
+      --surface:  #111827;
+      --card:     #1a2235;
+      --border:   #1e2d45;
+      --red:      #FF4D4D;
+      --orange:   #FF9F43;
+      --teal:     #26de81;
+      --blue:     #4D96FF;
+      --text:     #f0f4ff;
+      --muted:    #8892a8;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 65% 55% at 80% 15%, rgba(255,77,77,.09) 0%, transparent 60%),
+        radial-gradient(ellipse 55% 55% at 10% 85%, rgba(38,222,129,.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1.5rem;
+      gap: 2.5rem;
+    }
+
+    /* ── HEADER ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(255,77,77,.12);
+      border: 1px solid rgba(255,77,77,.3);
+      color: var(--red);
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: .35rem 1rem;
+      border-radius: 999px;
+      animation: fadeDown .6s ease both;
+    }
+    .badge::before { content: '⚡'; font-size: .85rem; }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      animation: fadeDown .7s .1s ease both;
+    }
+    h1 span { color: var(--red); }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      text-align: center;
+      max-width: 600px;
+      line-height: 1.7;
+      animation: fadeDown .7s .2s ease both;
+    }
+
+    .divider {
+      width: 80px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--red), var(--orange));
+      border-radius: 999px;
+      animation: fadeDown .7s .25s ease both;
+    }
+
+    /* ── STAT PILLS ── */
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      animation: fadeDown .7s .3s ease both;
+    }
+    .stat-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: .9rem 1.6rem;
+      text-align: center;
+      min-width: 140px;
+    }
+    .stat-pill .val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .stat-pill .lbl {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: .3rem;
+      letter-spacing: .04em;
+    }
+    .stat-pill.r .val { color: var(--red); }
+    .stat-pill.o .val { color: var(--orange); }
+    .stat-pill.g .val { color: var(--teal); }
+
+    /* ── GRÁFICA ── */
+    .chart-card {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp .8s .35s ease both;
+    }
+    .chart-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--red), var(--orange), var(--teal));
+    }
+    .chart-card img {
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.5);
+    }
+    .chart-label {
+      font-size: .78rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 1rem;
+      letter-spacing: .05em;
+    }
+
+    /* ── ANOTACIONES SOBRE LA GRÁFICA ── */
+    .annotation-row {
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.2rem;
+      animation: fadeUp .8s .45s ease both;
+    }
+    .annotation {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.4rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .annotation:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.35);
+    }
+    .annotation .top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .annotation.z1 .top-bar { background: var(--teal); }
+    .annotation.z2 .top-bar { background: var(--orange); }
+    .annotation.z3 .top-bar { background: var(--red); }
+
+    .annotation .zone-label {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-bottom: .5rem;
+    }
+    .annotation.z1 .zone-label { color: var(--teal); }
+    .annotation.z2 .zone-label { color: var(--orange); }
+    .annotation.z3 .zone-label { color: var(--red); }
+
+    .annotation .zone-range {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: .5rem;
+    }
+    .annotation .zone-desc {
+      font-size: .83rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .annotation .zone-desc strong { color: var(--text); }
+
+    /* ── ¿QUÉ NOS DICE? ── */
+    .insight-section {
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      animation: fadeUp .8s .5s ease both;
+    }
+
+    .insight-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      transition: transform .2s;
+    }
+    .insight-card:hover { transform: translateY(-3px); }
+    .insight-icon { font-size: 1.8rem; flex-shrink: 0; }
+    .insight-title { font-weight: 700; font-size: .95rem; margin-bottom: .35rem; }
+    .insight-text { font-size: .84rem; color: var(--muted); line-height: 1.65; }
+    .insight-text strong { color: var(--text); }
+
+    /* ── CÓMO SE HIZO ── */
+    .how-section {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      animation: fadeUp .8s .55s ease both;
+    }
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .steps { display: flex; flex-direction: column; gap: .85rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,77,77,.12);
+      border: 1px solid rgba(255,77,77,.28);
+      color: var(--red);
+      font-size: .78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: .1rem;
+    }
+    .step-text { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+    .step-text strong { color: var(--text); font-weight: 600; }
+    code {
+      background: rgba(255,77,77,.1);
+      color: var(--red);
+      padding: .1rem .4rem;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: .85em;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      color: var(--muted);
+      font-size: .78rem;
+      text-align: center;
+      padding-bottom: 1rem;
+      animation: fadeUp .8s .6s ease both;
+    }
+
+    /* ── ANIMACIONES ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 750px) {
+      .annotation-row { grid-template-columns: 1fr; }
+      .insight-section { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <span class="badge">Pruebas de Carga · JMeter + PySpark</span>
+
+  <h1>Impacto de la <span>Concurrencia</span><br/>en el Servidor</h1>
+
+  <p class="subtitle">
+    Se simularon hasta <strong style="color:var(--text)">200 usuarios simultáneos</strong> contra los microservicios del restaurante
+    para medir cómo escala el sistema bajo presión real de carga.
+  </p>
+
+  <div class="divider"></div>
+
+  <!-- MÉTRICAS CLAVE -->
+  <div class="stat-row">
+    <div class="stat-pill g">
+      <div class="val">~5 ms</div>
+      <div class="lbl">Tiempo mínimo (1 usuario)</div>
+    </div>
+    <div class="stat-pill o">
+      <div class="val">~60 ms</div>
+      <div class="lbl">Tiempo promedio (100 usuarios)</div>
+    </div>
+    <div class="stat-pill r">
+      <div class="val">~130 ms</div>
+      <div class="lbl">Tiempo máximo (200 usuarios)</div>
+    </div>
+    <div class="stat-pill" style="--val-color:var(--blue)">
+      <div class="val" style="color:var(--blue)">200</div>
+      <div class="lbl">Hilos (usuarios) probados</div>
+    </div>
+  </div>
+
+  <!-- GRÁFICA -->
+  <div class="chart-card">
+    <img
+      src="grafica_linea_concurrencia_1779397758544.png"
+      alt="Gráfica de línea: impacto de la concurrencia en tiempo de respuesta del servidor"
+      onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
+    />
+    <div style="display:none; flex-direction:column; align-items:center; justify-content:center; padding:3rem; gap:1rem; color:var(--muted); text-align:center;">
+      <div style="font-size:3rem;">📈</div>
+      <p style="font-size:.9rem;">Gráfica generada en Databricks con PySpark + Seaborn</p>
+      <p style="font-size:.8rem; opacity:.6;">Coloca la imagen en la misma carpeta que este archivo HTML</p>
+    </div>
+    <p class="chart-label">Fuente: JMeter · Hilos 1–200 · groupBy("allThreads").agg(avg("elapsed")) · Matplotlib / Seaborn</p>
+  </div>
+
+  <!-- ZONAS DE COMPORTAMIENTO -->
+  <div class="annotation-row">
+    <div class="annotation z1">
+      <div class="top-bar"></div>
+      <div class="zone-label">🟢 Zona Estable</div>
+      <div class="zone-range">0 – 50 usuarios</div>
+      <p class="zone-desc">
+        El servidor responde en <strong>menos de 30 ms</strong>. El sistema opera con comodidad.
+        Los recursos (CPU, RAM, conexiones BD) tienen capacidad de sobra.
+      </p>
+    </div>
+    <div class="annotation z2">
+      <div class="top-bar"></div>
+      <div class="zone-label">🟡 Zona de Presión</div>
+      <div class="zone-range">50 – 125 usuarios</div>
+      <p class="zone-desc">
+        Los tiempos suben a <strong>40–70 ms</strong> con mayor variabilidad. El servidor
+        empieza a gestionar colas de conexiones y picos de CPU más frecuentes.
+      </p>
+    </div>
+    <div class="annotation z3">
+      <div class="top-bar"></div>
+      <div class="zone-label">🔴 Zona de Estrés</div>
+      <div class="zone-range">125 – 200 usuarios</div>
+      <p class="zone-desc">
+        Tiempos de <strong>80–130 ms</strong> con picos irregulares. La oscilación indica
+        saturación de recursos. Se necesita escalar horizontalmente o aplicar throttling.
+      </p>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="insight-section">
+    <div class="insight-card">
+      <div class="insight-icon">📈</div>
+      <div>
+        <div class="insight-title">Tendencia lineal clara</div>
+        <p class="insight-text">
+          La gráfica muestra una correlación casi lineal: cada 25 usuarios adicionales suman
+          <strong>~15–20 ms</strong> al tiempo promedio. El sistema no colapsa, pero tampoco escala bien.
+        </p>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">🌊</div>
+      <div>
+        <div class="insight-title">Alta variabilidad (ruido)</div>
+        <p class="insight-text">
+          Los picos y valles de la línea indican <strong>varianza alta</strong> bajo carga.
+          Señal de que las conexiones a MySQL compiten entre sí — se beneficiaría de un <strong>connection pool</strong>.
+        </p>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">🎯</div>
+      <div>
+        <div class="insight-title">Punto de quiebre estimado</div>
+        <p class="insight-text">
+          El sistema empieza a degradarse notablemente a partir de <strong style="color:var(--orange)">~125 usuarios simultáneos</strong>.
+          Para un restaurante, ese volumen corresponde a eventos o hora pico de lanzamientos.
+        </p>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">🚀</div>
+      <div>
+        <div class="insight-title">Soluciones recomendadas</div>
+        <p class="insight-text">
+          <strong>K8s Horizontal Pod Autoscaler</strong> para escalar réplicas bajo demanda, más
+          <strong>caché Redis</strong> para las consultas frecuentes del menú, y <strong>load balancer</strong> con Nginx.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CÓMO SE HIZO -->
+  <div class="how-section">
+    <div class="section-title">🛠️ Cómo se generó este análisis</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <p class="step-text">
+          <strong>Carga masiva:</strong> Se leyó la tabla <code>main.default.jmeter_results</code>
+          desde Databricks — ~2 millones de filas con cada petición HTTP registrada por JMeter.
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <p class="step-text">
+          <strong>Agregación por concurrencia:</strong> <code>groupBy("allThreads").agg(F.avg("elapsed"))</code>
+          agrupó por nivel de usuarios activos y calculó el tiempo promedio por grupo.
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <p class="step-text">
+          <strong>Conversión eficiente:</strong> El resultado (solo ~200 filas) se pasó a Pandas
+          con <code>.toPandas()</code> para graficar sin sobrecargar el driver de Spark.
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <p class="step-text">
+          <strong>Visualización con Seaborn:</strong> <code>sns.lineplot()</code> con
+          <code>marker="o"</code>, línea gruesa roja (<code>#FF4D4D</code>) y estilo
+          <code>whitegrid</code> para máxima legibilidad.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    MicroRestaurante · Pruebas de Carga con Apache Spark + JMeter · UAO 2026
+  </div>
+
+</div>
+</body>
+</html>

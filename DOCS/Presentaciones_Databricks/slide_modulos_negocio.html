@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Análisis por Módulo de Negocio · MicroRestaurante</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0d14;
+      --surface:   #111827;
+      --card:      #1a2235;
+      --border:    #1e2d45;
+      --red:       #FF6B6B;
+      --blue:      #4D96FF;
+      --green:     #6BCB77;
+      --text:      #f0f4ff;
+      --muted:     #8892a8;
+      --accent:    #FF6B6B;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── FONDO ANIMADO ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 20%, rgba(255,107,107,.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 60% at 85% 80%, rgba(77,150,255,.07) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 3rem 1.5rem;
+      gap: 2.5rem;
+    }
+
+    /* ── HEADER ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(255,107,107,.12);
+      border: 1px solid rgba(255,107,107,.3);
+      color: var(--red);
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: .35rem 1rem;
+      border-radius: 999px;
+      animation: fadeDown .6s ease both;
+    }
+    .badge::before { content: '📊'; font-size: .9rem; }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      animation: fadeDown .7s .1s ease both;
+    }
+    h1 span { color: var(--red); }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      text-align: center;
+      max-width: 580px;
+      line-height: 1.7;
+      animation: fadeDown .7s .2s ease both;
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      width: 80px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--red), var(--blue));
+      border-radius: 99px;
+      animation: fadeDown .7s .25s ease both;
+    }
+
+    /* ── GRID PRINCIPAL ── */
+    .main-grid {
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      animation: fadeUp .8s .3s ease both;
+    }
+
+    /* ── TARJETA DE GRÁFICA ── */
+    .chart-card {
+      grid-column: 1 / -1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .chart-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--red), var(--blue), var(--green));
+    }
+    .chart-card img {
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    }
+    .chart-label {
+      font-size: .8rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 1rem;
+      letter-spacing: .05em;
+    }
+
+    /* ── TARJETAS DE MÓDULO ── */
+    .module-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.75rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .module-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 48px rgba(0,0,0,.4);
+    }
+
+    .module-card .accent-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .module-card.red   .accent-bar { background: var(--red); }
+    .module-card.blue  .accent-bar { background: var(--blue); }
+    .module-card.green .accent-bar { background: var(--green); }
+
+    .module-icon {
+      font-size: 2rem;
+      margin-bottom: .75rem;
+    }
+
+    .module-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: .4rem;
+    }
+    .module-card.red   .module-name { color: var(--red); }
+    .module-card.blue  .module-name { color: var(--blue); }
+    .module-card.green .module-name { color: var(--green); }
+
+    .module-ms {
+      font-size: 2.4rem;
+      font-weight: 900;
+      letter-spacing: -.02em;
+      line-height: 1;
+      margin: .5rem 0;
+    }
+
+    .module-desc {
+      font-size: .85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── BARRA DE PROGRESO VISUAL ── */
+    .progress-wrap {
+      margin-top: 1rem;
+      background: rgba(255,255,255,.06);
+      border-radius: 999px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      animation: fillBar 1.4s .6s cubic-bezier(.4,0,.2,1) both;
+    }
+    .module-card.red   .progress-fill { background: var(--red);   width: 100%; }
+    .module-card.blue  .progress-fill { background: var(--blue);  width: 38.5%; }
+    .module-card.green .progress-fill { background: var(--green); width: 15.5%; }
+
+    /* ── SECCIÓN "¿QUÉ SIGNIFICA ESTO?" ── */
+    .insight-grid {
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.2rem;
+      animation: fadeUp .8s .45s ease both;
+    }
+
+    .insight-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      transition: transform .2s;
+    }
+    .insight-card:hover { transform: translateY(-3px); }
+
+    .insight-icon {
+      font-size: 1.8rem;
+      flex-shrink: 0;
+    }
+
+    .insight-title {
+      font-weight: 700;
+      font-size: .95rem;
+      margin-bottom: .4rem;
+      color: var(--text);
+    }
+    .insight-text {
+      font-size: .84rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ── SECCIÓN CÓMO SE HIZO ── */
+    .how-section {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      animation: fadeUp .8s .55s ease both;
+    }
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: .85rem;
+    }
+    .step {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,107,107,.15);
+      border: 1px solid rgba(255,107,107,.3);
+      color: var(--red);
+      font-size: .78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: .1rem;
+    }
+    .step-text {
+      font-size: .88rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .step-text strong { color: var(--text); font-weight: 600; }
+
+    /* ── FOOTER ── */
+    .footer {
+      color: var(--muted);
+      font-size: .78rem;
+      text-align: center;
+      padding-bottom: 1rem;
+      animation: fadeUp .8s .6s ease both;
+    }
+
+    /* ── ANIMACIONES ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fillBar {
+      from { transform: scaleX(0); transform-origin: left; }
+      to   { transform: scaleX(1); transform-origin: left; }
+    }
+
+    @media (max-width: 700px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <span class="badge">Análisis de Rendimiento · JMeter + PySpark</span>
+
+  <h1>¿Qué módulo hace <span>esperar más</span><br/>al usuario?</h1>
+
+  <p class="subtitle">
+    Se analizaron millones de peticiones reales procesadas con Apache Spark para identificar
+    cuál funcionalidad del restaurante consume más tiempo de respuesta del servidor.
+  </p>
+
+  <div class="divider"></div>
+
+  <!-- GRÁFICA PRINCIPAL -->
+  <div class="main-grid">
+    <div class="chart-card">
+      <img
+        src="grafica_barras_modulos_1779397742588.png"
+        alt="Gráfica de barras: tiempo de respuesta por módulo de negocio"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
+      />
+      <!-- Fallback si la imagen no carga -->
+      <div style="display:none; flex-direction:column; align-items:center; justify-content:center; padding:3rem; gap:1rem; color:var(--muted); text-align:center;">
+        <div style="font-size:3rem;">📊</div>
+        <p style="font-size:.9rem;">Gráfica generada en Databricks con PySpark + Seaborn</p>
+        <p style="font-size:.8rem; opacity:.6;">Coloca la imagen en la misma carpeta que este archivo HTML</p>
+      </div>
+      <p class="chart-label">Fuente: JMeter · 2 millones de registros · Agrupado con PySpark · Visualizado con Seaborn/Matplotlib</p>
+    </div>
+
+    <!-- MÓDULO 1: PEDIDOS -->
+    <div class="module-card red">
+      <div class="accent-bar"></div>
+      <div class="module-icon">🛒</div>
+      <div class="module-name">Procesamiento de Pedidos / Compras</div>
+      <div class="module-ms">229.62 ms</div>
+      <p class="module-desc">
+        El módulo más lento. Requiere validar usuario, consultar inventario de productos
+        y registrar la orden en base de datos — múltiples operaciones encadenadas.
+      </p>
+      <div class="progress-wrap">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 2: USUARIOS -->
+    <div class="module-card blue">
+      <div class="accent-bar"></div>
+      <div class="module-icon">👤</div>
+      <div class="module-name">Registro de Usuarios</div>
+      <div class="module-ms">88.07 ms</div>
+      <p class="module-desc">
+        Velocidad intermedia. Implica hash de contraseña y escritura en base de datos,
+        pero es una operación atómica y menos compleja que un pedido.
+      </p>
+      <div class="progress-wrap">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 3: MENÚ -->
+    <div class="module-card green" style="grid-column: 1 / -1;">
+      <div class="accent-bar"></div>
+      <div class="module-icon">🍽️</div>
+      <div class="module-name">Consulta de Platos / Menú</div>
+      <div class="module-ms">35.62 ms</div>
+      <p class="module-desc">
+        El módulo más rápido — es una consulta de solo lectura (<code style="color:var(--green); background:rgba(107,203,119,.1); padding:.1rem .4rem; border-radius:4px;">SELECT</code>) sin escrituras
+        en base de datos. Ideal para escalar con caché en el futuro.
+      </p>
+      <div class="progress-wrap">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="insight-grid">
+    <div class="insight-card">
+      <div class="insight-icon">🔍</div>
+      <div>
+        <div class="insight-title">Cuello de botella identificado</div>
+        <p class="insight-text">
+          El módulo de pedidos tarda <strong style="color:var(--red)">6.4× más</strong> que el menú.
+          Esto se debe a que coordina 3 microservicios: Usuarios, Productos y Pedidos vía HTTP interno.
+        </p>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">⚡</div>
+      <div>
+        <div class="insight-title">Oportunidad de optimización</div>
+        <p class="insight-text">
+          Aplicar <strong>caché en Redis</strong> para el menú y <strong>procesamiento asíncrono</strong>
+          en pedidos podría reducir los 229 ms en un 40–60%.
+        </p>
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">📐</div>
+      <div>
+        <div class="insight-title">Referencia de la industria</div>
+        <p class="insight-text">
+          Google considera <strong style="color:var(--green)">&lt;200 ms</strong> como "rápido". El checkout
+          supera ese umbral; los demás módulos están dentro del rango aceptable.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CÓMO SE HIZO -->
+  <div class="how-section">
+    <div class="section-title">🛠️ Cómo se generó este análisis</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <p class="step-text">
+          <strong>Datos en Databricks:</strong> Se cargó la tabla <code style="color:var(--red)">main.default.jmeter_results</code>
+          con ~2 millones de filas de pruebas JMeter usando <code>spark.table()</code>.
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <p class="step-text">
+          <strong>Clasificación por módulo:</strong> Se usó <code>F.when()</code> de PySpark para etiquetar
+          cada petición según su <em>label</em> o <em>URL</em> (registro, plato, pedido…).
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <p class="step-text">
+          <strong>Agregación eficiente:</strong> <code>groupBy("Modulo_Negocio").agg(F.avg("elapsed"))</code>
+          redujo 2 millones de filas a 3 valores — procesamiento distribuido en el clúster.
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <p class="step-text">
+          <strong>Visualización:</strong> Se convirtió el resultado a Pandas con <code>.toPandas()</code>
+          y se graficó con <strong>Seaborn barplot</strong> ordenado de mayor a menor tiempo.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    MicroRestaurante · Análisis de Rendimiento con Apache Spark + JMeter · UAO 2026
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagrama de Arquitectura — Microrestaurante K8s</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070c18;
+  --surface: #0d1424;
+  --border: #1e2d42;
+  --accent: #00d4ff;
+  --accent2: #ff6b35;
+  --accent3: #7c3aed;
+  --green: #10b981;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+  --text: #e2e8f0;
+  --text-dim: #64748b;
+  --text-mid: #94a3b8;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--accent3); border-radius: 3px; }
+
+.page-wrap {
+  padding: 32px 24px 48px;
+  max-width: 100%;
+}
+
+/* ── TITLE BAR ── */
+.arch-container {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #070c18;
+  box-shadow: 0 0 60px rgba(0,212,255,0.04), 0 4px 32px rgba(0,0,0,0.6);
+}
+.arch-title-bar {
+  background: #0d1424;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.arch-title-bar .dots { display: flex; gap: 7px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #ef4444; }
+.dot.y { background: #f59e0b; }
+.dot.g { background: #10b981; }
+.arch-title-bar .title-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  margin-left: 6px;
+  letter-spacing: 0.5px;
+}
+
+/* ── SVG WRAP ── */
+.arch-svg-wrap {
+  padding: 32px 24px 32px;
+  overflow-x: auto;
+}
+svg.arch {
+  display: block;
+  width: 100%;
+  min-width: 1400px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+/* ── LEGEND CARDS (below diagram) ── */
+.legend-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  padding: 0 24px 28px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  margin-top: 0;
+}
+.lcard {
+  background: #0d1424;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.lcard h4 { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+.lcard p { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); margin: 0; line-height: 1.6; }
+code { font-family: 'IBM Plex Mono', monospace; font-size: 11px; background: rgba(0,212,255,.08); color: var(--accent); padding: 1px 5px; border-radius: 3px; }
+
+/* ── SVG text classes (inline fallback for non-SVG renderers) ── */
+.zone-label { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; fill: #475569; font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+.node-title { font-size: 12px; font-weight: 700; fill: #e2e8f0; font-family: 'Syne', sans-serif; }
+.node-sub   { font-size: 10px; fill: #64748b; font-family: 'IBM Plex Mono', monospace; }
+.node-port  { font-size: 10px; fill: #00d4ff; font-family: 'IBM Plex Mono', monospace; }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<div class="arch-container">
+  <div class="arch-title-bar">
+    <div class="dots">
+      <div class="dot r"></div>
+      <div class="dot y"></div>
+      <div class="dot g"></div>
+    </div>
+    <span class="title-text">microrestaurante — Kubernetes Cluster Architecture — Namespace: microrestaurante + monitoring</span>
+  </div>
+
+  <div class="arch-svg-wrap">
+<!--
+  CANVAS: 1600 × 1260
+  Layout zones (Y):
+    Row 0 — External zone          y=20..160
+    Row 1 — ConfigMap / Secret     y=170..230  (inside K8s cluster)
+    Row 2 — Ingress                y=250..330
+    Row 3 — Deployments row        y=360..600
+    Row 4 — Databases row          y=640..740
+    Row 5 — Monitoring namespace   y=800..1060
+    Row 6 — Spark                  (inside monitoring zone, rightmost col)
+    Row 7 — Legend (standalone)    placed bottom-left outside clusters
+
+  Column layout (X) for deployments:
+    Frontend:     x=80
+    ms-usuarios:  x=380
+    ms-productos: x=730
+    ms-pedidos:   x=1080
+
+  Monitoring:
+    Prometheus:   x=230
+    Grafana:      x=700
+    Spark:        x=1170
+-->
+<svg class="arch" viewBox="0 0 1600 1260" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <!-- Arrow markers -->
+  <marker id="arr-blue"   markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#00d4ff"/>
+  </marker>
+  <marker id="arr-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#ff6b35"/>
+  </marker>
+  <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#a78bfa"/>
+  </marker>
+  <marker id="arr-green"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#10b981"/>
+  </marker>
+  <marker id="arr-gray"   markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#475569"/>
+  </marker>
+  <marker id="arr-yellow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#f59e0b"/>
+  </marker>
+
+  <!-- Glow filters -->
+  <filter id="glow-blue" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+    <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="glow-green" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+    <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="glow-purple" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+    <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+
+<!-- ═══════════════════════════════════════════════════
+     BACKGROUND
+════════════════════════════════════════════════════ -->
+<rect width="1600" height="1260" fill="#070c18"/>
+
+<!-- subtle grid lines -->
+<line x1="0" y1="200" x2="1600" y2="200" stroke="#0f1a2e" stroke-width="1"/>
+<line x1="0" y1="760" x2="1600" y2="760" stroke="#0f1a2e" stroke-width="1"/>
+
+
+<!-- ═══════════════════════════════════════════════════
+     ZONE: EXTERNAL  (left column, full height)
+════════════════════════════════════════════════════ -->
+<rect x="16" y="16" width="200" height="730" rx="10" fill="none" stroke="#1e2d42" stroke-width="1" stroke-dasharray="5,4"/>
+<text x="116" y="38" class="zone-label" text-anchor="middle" fill="#334155">EXTERNO</text>
+
+<!-- Browser -->
+<rect x="32" y="52" width="168" height="80" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+<text x="116" y="82" class="node-title" text-anchor="middle" fill="#e2e8f0">🌐 Browser</text>
+<text x="116" y="99" class="node-sub" text-anchor="middle">Usuario Final</text>
+<text x="116" y="113" class="node-port" text-anchor="middle">HTTP :8080</text>
+
+<!-- Spark External -->
+<rect x="32" y="156" width="168" height="64" rx="8" fill="#12102a" stroke="#4c1d95" stroke-width="1.5"/>
+<text x="116" y="181" class="node-title" text-anchor="middle" fill="#a78bfa">⚡ Apache Spark</text>
+<text x="116" y="197" class="node-sub" text-anchor="middle" fill="#7c3aed">Job (externo)</text>
+<text x="116" y="211" class="node-sub" text-anchor="middle" fill="#6d28d9">dataset export</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     ZONE: KUBERNETES CLUSTER  (main area)
+════════════════════════════════════════════════════ -->
+<rect x="236" y="16" width="1348" height="1224" rx="12" fill="none" stroke="#00d4ff" stroke-width="1" stroke-opacity="0.18"/>
+<text x="270" y="38" class="zone-label" fill="#00d4ff">☸  KUBERNETES CLUSTER</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     NAMESPACE: microrestaurante
+════════════════════════════════════════════════════ -->
+<rect x="248" y="50" width="1324" height="680" rx="10" fill="rgba(0,212,255,0.02)" stroke="#1e3a5f" stroke-width="1.2" stroke-dasharray="6,4"/>
+<text x="276" y="72" class="zone-label" fill="#38bdf8">namespace: microrestaurante</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     CONFIG ROW: ConfigMap + Secret  (top-right of namespace)
+════════════════════════════════════════════════════ -->
+<!-- ConfigMap -->
+<rect x="1090" y="80" width="190" height="48" rx="7" fill="#12182a" stroke="#334155" stroke-width="1.2"/>
+<text x="1185" y="101" class="node-title" text-anchor="middle" fill="#94a3b8">📋 ConfigMap</text>
+<text x="1185" y="117" class="node-sub" text-anchor="middle">Variables de entorno</text>
+
+<!-- Secret -->
+<rect x="1310" y="80" width="240" height="48" rx="7" fill="#12182a" stroke="#334155" stroke-width="1.2"/>
+<text x="1430" y="101" class="node-title" text-anchor="middle" fill="#94a3b8">🔐 Secret (mysql-secret)</text>
+<text x="1430" y="117" class="node-sub" text-anchor="middle">Credenciales MySQL · valueFrom.secretKeyRef</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     INGRESS
+════════════════════════════════════════════════════ -->
+<rect x="520" y="100" width="520" height="72" rx="10" fill="#0c1a2e" stroke="#00d4ff" stroke-width="2" filter="url(#glow-blue)"/>
+<text x="780" y="128" class="node-title" text-anchor="middle" fill="#00d4ff" font-size="14">⎋  Ingress (Nginx Controller)</text>
+<text x="780" y="147" class="node-sub" text-anchor="middle" font-size="11">Layer-7 Load Balancer · HTTP :80</text>
+<text x="780" y="162" class="node-port" text-anchor="middle" font-size="10">/  →  frontend     /api/usuarios/*     /api/productos/*     /api/pedidos/*</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     DEPLOYMENTS ROW
+     Frontend:     x=258, w=220
+     ms-usuarios:  x=540, w=230
+     ms-productos: x=840, w=230
+     ms-pedidos:   x=1140, w=230
+════════════════════════════════════════════════════ -->
+
+<!-- ────────────────────────────────
+     FRONTEND DEPLOYMENT
+──────────────────────────────── -->
+<rect x="258" y="210" width="220" height="240" rx="10" fill="#0a1810" stroke="#166534" stroke-width="1.5"/>
+<text x="368" y="232" class="zone-label" text-anchor="middle" fill="#16a34a">DEPLOYMENT</text>
+<text x="368" y="250" class="node-title" text-anchor="middle" font-size="13">Frontend</text>
+
+<!-- Pod 1 -->
+<rect x="272" y="262" width="192" height="52" rx="6" fill="#14532d" stroke="#16a34a" stroke-width="1.2"/>
+<text x="368" y="284" class="node-title" text-anchor="middle" fill="#86efac">Pod: frontend</text>
+<text x="368" y="300" class="node-sub" text-anchor="middle">nginx:alpine · :80</text>
+<text x="368" y="311" class="node-sub" text-anchor="middle">/health</text>
+
+<!-- Service -->
+<rect x="272" y="326" width="192" height="44" rx="5" fill="#0b2616" stroke="#166534" stroke-width="1.2"/>
+<text x="368" y="345" class="node-sub" text-anchor="middle" fill="#4ade80">Service: NodePort</text>
+<text x="368" y="360" class="node-port" text-anchor="middle">:80  →  :30080</text>
+
+<!-- HPA badge -->
+<rect x="272" y="380" width="192" height="22" rx="4" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.18)" stroke-width="1"/>
+<text x="368" y="395" class="node-sub" text-anchor="middle" fill="#34d399">Nginx SPA + reverse-proxy</text>
+
+
+<!-- ────────────────────────────────
+     MS-USUARIOS DEPLOYMENT
+──────────────────────────────── -->
+<rect x="540" y="210" width="240" height="290" rx="10" fill="#0b1324" stroke="#1e40af" stroke-width="1.5"/>
+<text x="660" y="232" class="zone-label" text-anchor="middle" fill="#3b82f6">DEPLOYMENT · replicas: 2</text>
+<text x="660" y="250" class="node-title" text-anchor="middle" font-size="13">ms-usuarios</text>
+
+<!-- Pod A -->
+<rect x="554" y="262" width="212" height="56" rx="6" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.2"/>
+<text x="660" y="283" class="node-title" text-anchor="middle" fill="#93c5fd">Pod A: ms-usuarios</text>
+<text x="660" y="298" class="node-sub" text-anchor="middle">Node.js · :3001</text>
+<text x="660" y="311" class="node-sub" text-anchor="middle">/health · /metrics</text>
+
+<!-- Pod B (replica) -->
+<rect x="554" y="330" width="212" height="56" rx="6" fill="#172a4a" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+<text x="660" y="351" class="node-title" text-anchor="middle" fill="#93c5fd">Pod B: ms-usuarios</text>
+<text x="660" y="366" class="node-sub" text-anchor="middle">réplica 2 · HA</text>
+<text x="660" y="379" class="node-sub" text-anchor="middle" fill="#475569">standby</text>
+
+<!-- Service -->
+<rect x="554" y="398" width="212" height="44" rx="5" fill="#0a1020" stroke="#1e40af" stroke-width="1.2"/>
+<text x="660" y="417" class="node-sub" text-anchor="middle" fill="#60a5fa">Service: NodePort</text>
+<text x="660" y="432" class="node-port" text-anchor="middle">:3001  →  :30001</text>
+
+<!-- Probes -->
+<rect x="554" y="454" width="212" height="22" rx="4" fill="rgba(16,185,129,0.07)" stroke="rgba(16,185,129,0.2)" stroke-width="1"/>
+<text x="660" y="469" class="node-sub" text-anchor="middle" fill="#34d399">liveness + readiness /health</text>
+
+<!-- HPA -->
+<rect x="554" y="484" width="212" height="22" rx="4" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.15)" stroke-width="1"/>
+<text x="660" y="499" class="node-sub" text-anchor="middle" fill="#34d399">↕ kubectl scale / HPA (futuro)</text>
+
+
+<!-- ────────────────────────────────
+     MS-PRODUCTOS DEPLOYMENT
+──────────────────────────────── -->
+<rect x="848" y="210" width="240" height="290" rx="10" fill="#180f04" stroke="#92400e" stroke-width="1.5"/>
+<text x="968" y="232" class="zone-label" text-anchor="middle" fill="#f59e0b">DEPLOYMENT · replicas: 2</text>
+<text x="968" y="250" class="node-title" text-anchor="middle" font-size="13">ms-productos</text>
+
+<!-- Pod A -->
+<rect x="862" y="262" width="212" height="56" rx="6" fill="#451a03" stroke="#d97706" stroke-width="1.2"/>
+<text x="968" y="283" class="node-title" text-anchor="middle" fill="#fcd34d">Pod A: ms-productos</text>
+<text x="968" y="298" class="node-sub" text-anchor="middle">Node.js · :3002</text>
+<text x="968" y="311" class="node-sub" text-anchor="middle">/health · /metrics</text>
+
+<!-- Pod B (replica) -->
+<rect x="862" y="330" width="212" height="56" rx="6" fill="#2e1002" stroke="#d97706" stroke-width="1" stroke-dasharray="4,2"/>
+<text x="968" y="351" class="node-title" text-anchor="middle" fill="#fcd34d">Pod B: ms-productos</text>
+<text x="968" y="366" class="node-sub" text-anchor="middle">réplica 2 · HA</text>
+<text x="968" y="379" class="node-sub" text-anchor="middle" fill="#475569">standby</text>
+
+<!-- Service -->
+<rect x="862" y="398" width="212" height="44" rx="5" fill="#120800" stroke="#92400e" stroke-width="1.2"/>
+<text x="968" y="417" class="node-sub" text-anchor="middle" fill="#fbbf24">Service: NodePort</text>
+<text x="968" y="432" class="node-port" text-anchor="middle">:3002  →  :30002</text>
+
+<!-- Probes -->
+<rect x="862" y="454" width="212" height="22" rx="4" fill="rgba(16,185,129,0.07)" stroke="rgba(16,185,129,0.2)" stroke-width="1"/>
+<text x="968" y="469" class="node-sub" text-anchor="middle" fill="#34d399">liveness + readiness /health</text>
+
+<!-- HPA -->
+<rect x="862" y="484" width="212" height="22" rx="4" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.15)" stroke-width="1"/>
+<text x="968" y="499" class="node-sub" text-anchor="middle" fill="#34d399">↕ kubectl scale / HPA (futuro)</text>
+
+
+<!-- ────────────────────────────────
+     MS-PEDIDOS DEPLOYMENT
+──────────────────────────────── -->
+<rect x="1156" y="210" width="240" height="290" rx="10" fill="#100818" stroke="#6d28d9" stroke-width="1.5"/>
+<text x="1276" y="232" class="zone-label" text-anchor="middle" fill="#8b5cf6">DEPLOYMENT · replicas: 2</text>
+<text x="1276" y="250" class="node-title" text-anchor="middle" font-size="13">ms-pedidos</text>
+
+<!-- Pod A -->
+<rect x="1170" y="262" width="212" height="56" rx="6" fill="#2e1065" stroke="#7c3aed" stroke-width="1.2"/>
+<text x="1276" y="283" class="node-title" text-anchor="middle" fill="#c4b5fd">Pod A: ms-pedidos</text>
+<text x="1276" y="298" class="node-sub" text-anchor="middle">Node.js+Axios · :3003</text>
+<text x="1276" y="311" class="node-sub" text-anchor="middle">/health · /metrics</text>
+
+<!-- Pod B (replica) -->
+<rect x="1170" y="330" width="212" height="56" rx="6" fill="#1e0848" stroke="#7c3aed" stroke-width="1" stroke-dasharray="4,2"/>
+<text x="1276" y="351" class="node-title" text-anchor="middle" fill="#c4b5fd">Pod B: ms-pedidos</text>
+<text x="1276" y="366" class="node-sub" text-anchor="middle">réplica 2 · HA</text>
+<text x="1276" y="379" class="node-sub" text-anchor="middle" fill="#475569">standby</text>
+
+<!-- Service -->
+<rect x="1170" y="398" width="212" height="44" rx="5" fill="#0a0418" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="1276" y="417" class="node-sub" text-anchor="middle" fill="#a78bfa">Service: NodePort</text>
+<text x="1276" y="432" class="node-port" text-anchor="middle">:3003  →  :30003</text>
+
+<!-- Probes -->
+<rect x="1170" y="454" width="212" height="22" rx="4" fill="rgba(16,185,129,0.07)" stroke="rgba(16,185,129,0.2)" stroke-width="1"/>
+<text x="1276" y="469" class="node-sub" text-anchor="middle" fill="#34d399">liveness + readiness /health</text>
+
+<!-- HPA -->
+<rect x="1170" y="484" width="212" height="22" rx="4" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.15)" stroke-width="1"/>
+<text x="1276" y="499" class="node-sub" text-anchor="middle" fill="#34d399">↕ kubectl scale / HPA (futuro)</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     DATABASES ROW
+     MySQL-Usuarios:   x=540, w=230
+     MySQL-Productos:  x=848, w=230
+     MySQL-Pedidos:    x=1156, w=230
+════════════════════════════════════════════════════ -->
+
+<!-- MySQL Usuarios -->
+<rect x="540" y="560" width="240" height="100" rx="10" fill="#1a0e00" stroke="#78350f" stroke-width="2"/>
+<text x="660" y="584" class="node-title" text-anchor="middle" fill="#fbbf24" font-size="13">🗄  MySQL Usuarios</text>
+<text x="660" y="601" class="node-sub" text-anchor="middle">mysql:8 · dbUsuarios</text>
+<text x="660" y="616" class="node-sub" text-anchor="middle">Service: ClusterIP · :3306</text>
+<text x="660" y="631" class="node-sub" text-anchor="middle" fill="#ef4444">⚠  Sin PVC (demo)</text>
+<text x="660" y="648" class="node-sub" text-anchor="middle" fill="#475569">mysql-usuarios-service</text>
+
+<!-- MySQL Productos -->
+<rect x="848" y="560" width="240" height="100" rx="10" fill="#1a0e00" stroke="#78350f" stroke-width="2"/>
+<text x="968" y="584" class="node-title" text-anchor="middle" fill="#fbbf24" font-size="13">🗄  MySQL Productos</text>
+<text x="968" y="601" class="node-sub" text-anchor="middle">mysql:8 · dbProductos</text>
+<text x="968" y="616" class="node-sub" text-anchor="middle">Service: ClusterIP · :3306</text>
+<text x="968" y="631" class="node-sub" text-anchor="middle" fill="#ef4444">⚠  Sin PVC (demo)</text>
+<text x="968" y="648" class="node-sub" text-anchor="middle" fill="#475569">mysql-productos-service</text>
+
+<!-- MySQL Pedidos -->
+<rect x="1156" y="560" width="240" height="100" rx="10" fill="#1a0e00" stroke="#78350f" stroke-width="2"/>
+<text x="1276" y="584" class="node-title" text-anchor="middle" fill="#fbbf24" font-size="13">🗄  MySQL Pedidos</text>
+<text x="1276" y="601" class="node-sub" text-anchor="middle">mysql:8 · dbPedidos</text>
+<text x="1276" y="616" class="node-sub" text-anchor="middle">Service: ClusterIP · :3306</text>
+<text x="1276" y="631" class="node-sub" text-anchor="middle" fill="#ef4444">⚠  Sin PVC (demo)</text>
+<text x="1276" y="648" class="node-sub" text-anchor="middle" fill="#475569">mysql-pedidos-service</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     NAMESPACE: monitoring
+════════════════════════════════════════════════════ -->
+<rect x="248" y="784" width="1324" height="440" rx="10" fill="rgba(124,58,237,0.03)" stroke="#3b0764" stroke-width="1.2" stroke-dasharray="6,4"/>
+<text x="276" y="806" class="zone-label" fill="#a78bfa">namespace: monitoring</text>
+
+
+<!-- ────────────────────────────────
+     PROMETHEUS
+──────────────────────────────── -->
+<rect x="268" y="822" width="360" height="180" rx="10" fill="#0f0820" stroke="#7c3aed" stroke-width="2" filter="url(#glow-purple)"/>
+<text x="448" y="846" class="node-title" text-anchor="middle" fill="#c4b5fd" font-size="14">📈  Prometheus</text>
+<text x="448" y="864" class="node-sub" text-anchor="middle">Deployment · 1 réplica</text>
+
+<!-- Pod -->
+<rect x="284" y="876" width="328" height="38" rx="6" fill="#1a0a30" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="448" y="895" class="node-sub" text-anchor="middle">Pod: prometheus-server</text>
+<text x="448" y="909" class="node-sub" text-anchor="middle" fill="#7c3aed">Scrape interval: 15s</text>
+
+<!-- Service -->
+<rect x="284" y="924" width="328" height="38" rx="5" fill="#150728" stroke="#4c1d95" stroke-width="1.2"/>
+<text x="448" y="943" class="node-sub" text-anchor="middle" fill="#a78bfa">Service: NodePort  :9090  →  :30090</text>
+<text x="448" y="957" class="node-sub" text-anchor="middle" fill="#7c3aed">Datasource para Grafana</text>
+
+<!-- Targets -->
+<rect x="284" y="972" width="328" height="22" rx="4" fill="rgba(124,58,237,0.08)" stroke="rgba(124,58,237,0.25)" stroke-width="1"/>
+<text x="448" y="987" class="node-sub" text-anchor="middle" fill="#7c3aed">Targets: ms-usuarios · ms-productos · ms-pedidos</text>
+
+
+<!-- ────────────────────────────────
+     GRAFANA
+──────────────────────────────── -->
+<rect x="694" y="822" width="360" height="180" rx="10" fill="#0a1510" stroke="#065f46" stroke-width="2" filter="url(#glow-green)"/>
+<text x="874" y="846" class="node-title" text-anchor="middle" fill="#6ee7b7" font-size="14">📊  Grafana</text>
+<text x="874" y="864" class="node-sub" text-anchor="middle">Deployment · 1 réplica</text>
+
+<!-- Pod -->
+<rect x="710" y="876" width="328" height="38" rx="6" fill="#0a2010" stroke="#065f46" stroke-width="1.2"/>
+<text x="874" y="895" class="node-sub" text-anchor="middle">Pod: grafana</text>
+<text x="874" y="909" class="node-sub" text-anchor="middle" fill="#059669">Datasource: Prometheus :9090</text>
+
+<!-- Service -->
+<rect x="710" y="924" width="328" height="38" rx="5" fill="#061a0c" stroke="#047857" stroke-width="1.2"/>
+<text x="874" y="943" class="node-sub" text-anchor="middle" fill="#34d399">Service: NodePort  :3000  →  :30004</text>
+<text x="874" y="957" class="node-sub" text-anchor="middle" fill="#059669">Acceso externo al dashboard</text>
+
+<!-- Dashboards -->
+<rect x="710" y="972" width="328" height="22" rx="4" fill="rgba(16,185,129,0.07)" stroke="rgba(16,185,129,0.2)" stroke-width="1"/>
+<text x="874" y="987" class="node-sub" text-anchor="middle" fill="#34d399">Dashboards: CPU · Mem · Latencia · RPS</text>
+
+
+<!-- ────────────────────────────────
+     APACHE SPARK / DATASET
+──────────────────────────────── -->
+<rect x="1120" y="822" width="420" height="180" rx="10" fill="#0d0a1a" stroke="#4c1d95" stroke-width="2"/>
+<text x="1330" y="846" class="node-title" text-anchor="middle" fill="#a78bfa" font-size="14">⚡  Apache Spark</text>
+<text x="1330" y="864" class="node-sub" text-anchor="middle">Análisis de datos (fuera del namespace)</text>
+
+<!-- Dataset -->
+<rect x="1136" y="876" width="388" height="38" rx="6" fill="#1a0a30" stroke="#6d28d9" stroke-width="1.2"/>
+<text x="1330" y="895" class="node-sub" text-anchor="middle">Dataset: CSV / DB exportado</text>
+<text x="1330" y="909" class="node-sub" text-anchor="middle" fill="#7c3aed">Script PySpark / Notebook</text>
+
+<!-- Script -->
+<rect x="1136" y="924" width="388" height="38" rx="5" fill="#100820" stroke="#4c1d95" stroke-width="1.2"/>
+<text x="1330" y="943" class="node-sub" text-anchor="middle" fill="#c4b5fd">Métricas: pedidos/servicio · usuarios activos</text>
+<text x="1330" y="957" class="node-sub" text-anchor="middle" fill="#c4b5fd">promedio transacciones · errores/servicio</text>
+
+<!-- Metrics detail -->
+<rect x="1136" y="972" width="388" height="22" rx="4" fill="rgba(124,58,237,0.08)" stroke="rgba(124,58,237,0.25)" stroke-width="1"/>
+<text x="1330" y="987" class="node-sub" text-anchor="middle" fill="#8b5cf6">pedidos.csv · usuarios.csv · productos.csv</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     LEGEND BOX  (bottom of canvas, standalone)
+════════════════════════════════════════════════════ -->
+<rect x="268" y="1050" width="720" height="190" rx="10" fill="#0a0e18" stroke="#1e2d42" stroke-width="1.2"/>
+<text x="628" y="1074" class="zone-label" text-anchor="middle">LEYENDA</text>
+
+<!-- Row 1 -->
+<line x1="290" y1="1094" x2="340" y2="1094" stroke="#00d4ff" stroke-width="2"/>
+<text x="350" y="1099" class="node-sub" fill="#00d4ff">HTTP externo (Browser → Ingress)</text>
+
+<line x1="530" y1="1094" x2="580" y2="1094" stroke="#3b82f6" stroke-width="2"/>
+<text x="590" y="1099" class="node-sub" fill="#3b82f6">Tráfico síncrono HTTP</text>
+
+<!-- Row 2 -->
+<line x1="290" y1="1120" x2="340" y2="1120" stroke="#ff6b35" stroke-width="2" stroke-dasharray="5,3"/>
+<text x="350" y="1125" class="node-sub" fill="#ff6b35">REST inter-service (Axios)</text>
+
+<line x1="530" y1="1120" x2="580" y2="1120" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text x="590" y="1125" class="node-sub" fill="#a78bfa">Scrape métricas /metrics</text>
+
+<!-- Row 3 -->
+<line x1="290" y1="1146" x2="340" y2="1146" stroke="#10b981" stroke-width="2"/>
+<text x="350" y="1151" class="node-sub" fill="#10b981">Datasource pull (Grafana → Prometheus)</text>
+
+<line x1="530" y1="1146" x2="580" y2="1146" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,3"/>
+<text x="590" y="1151" class="node-sub" fill="#f59e0b">JDBC (Microservicio → MySQL)</text>
+
+<!-- Row 4 -->
+<line x1="290" y1="1172" x2="340" y2="1172" stroke="#475569" stroke-width="1.5" stroke-dasharray="3,3"/>
+<text x="350" y="1177" class="node-sub" fill="#64748b">Config / Secrets (envFrom)</text>
+
+<line x1="530" y1="1172" x2="580" y2="1172" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="3,3"/>
+<text x="590" y="1177" class="node-sub" fill="#a78bfa">Dataset export (Spark)</text>
+
+<!-- Row 5 — pod icons -->
+<rect x="290" y="1190" width="44" height="18" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1"/>
+<text x="312" y="1202" class="node-sub" text-anchor="middle" fill="#93c5fd">Pod</text>
+<text x="344" y="1203" class="node-sub" fill="#94a3b8">Contenedor activo</text>
+
+<rect x="530" y="1190" width="44" height="18" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="0.8" stroke-dasharray="3,2"/>
+<text x="552" y="1202" class="node-sub" text-anchor="middle" fill="#93c5fd">Pod</text>
+<text x="584" y="1203" class="node-sub" fill="#94a3b8">Réplica HA (standby)</text>
+
+
+<!-- ═══════════════════════════════════════════════════
+     ARROWS / CONNECTIONS
+════════════════════════════════════════════════════ -->
+
+<!-- ── Browser → Ingress (dashed, external HTTP) ── -->
+<path d="M200,92 L520,136" stroke="#00d4ff" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#arr-blue)"/>
+<text x="340" y="104" class="node-sub" text-anchor="middle" fill="#00d4ff">HTTP :8080</text>
+
+<!-- ── Ingress → Frontend ── -->
+<path d="M620,172 L368,210" stroke="#10b981" stroke-width="1.8" fill="none" marker-end="url(#arr-green)"/>
+<text x="474" y="183" class="node-sub" text-anchor="middle" fill="#10b981">/ (root)</text>
+
+<!-- ── Ingress → ms-usuarios ── -->
+<path d="M720,172 L660,210" stroke="#3b82f6" stroke-width="1.8" fill="none" marker-end="url(#arr-blue)"/>
+<text x="676" y="186" class="node-sub" text-anchor="middle" fill="#3b82f6">/api/usuarios/*</text>
+
+<!-- ── Ingress → ms-productos ── -->
+<path d="M800,172 L968,210" stroke="#f59e0b" stroke-width="1.8" fill="none" marker-end="url(#arr-yellow)"/>
+<text x="895" y="183" class="node-sub" text-anchor="middle" fill="#f59e0b">/api/productos/*</text>
+
+<!-- ── Ingress → ms-pedidos ── -->
+<path d="M880,172 L1276,210" stroke="#a78bfa" stroke-width="1.8" fill="none" marker-end="url(#arr-purple)"/>
+<text x="1100" y="174" class="node-sub" text-anchor="middle" fill="#a78bfa">/api/pedidos/*</text>
+
+<!-- ── ms-pedidos → ms-usuarios (sync REST call) ── -->
+<!-- Route: bottom-right of ms-pedidos → loop under → ms-usuarios -->
+<path d="M1170,390 C1060,390 860,390 770,390" stroke="#ff6b35" stroke-width="1.8" stroke-dasharray="5,3" fill="none" marker-end="url(#arr-orange)"/>
+<text x="970" y="382" class="node-sub" text-anchor="middle" fill="#ff6b35">REST sync (validar cliente)</text>
+
+<!-- ── ms-pedidos → ms-productos (sync REST call) ── -->
+<path d="M1156,430 C1100,430 1100,430 1090,430" stroke="#ff6b35" stroke-width="1.8" stroke-dasharray="5,3" fill="none" marker-end="url(#arr-orange)"/>
+<text x="1122" y="420" class="node-sub" text-anchor="middle" fill="#ff6b35">REST sync</text>
+
+<!-- ── ms-usuarios → MySQL Usuarios (JDBC) ── -->
+<line x1="660" y1="514" x2="660" y2="560" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+<text x="674" y="540" class="node-sub" fill="#3b82f6">JDBC</text>
+
+<!-- ── ms-productos → MySQL Productos (JDBC) ── -->
+<line x1="968" y1="514" x2="968" y2="560" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#arr-yellow)"/>
+<text x="982" y="540" class="node-sub" fill="#f59e0b">JDBC</text>
+
+<!-- ── ms-pedidos → MySQL Pedidos (JDBC) ── -->
+<line x1="1276" y1="514" x2="1276" y2="560" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arr-purple)"/>
+<text x="1290" y="540" class="node-sub" fill="#a78bfa">JDBC</text>
+
+<!-- ── Prometheus scrape → ms-usuarios ── -->
+<!-- From right side of Prometheus up to ms-usuarios -->
+<path d="M448,822 C448,760 500,720 540,690 L540,512" stroke="#7c3aed" stroke-width="1.2" stroke-dasharray="4,3" fill="none" marker-end="url(#arr-purple)"/>
+<text x="510" y="730" class="node-sub" text-anchor="middle" fill="#7c3aed" transform="rotate(-80,510,730)">scrape /metrics</text>
+
+<!-- ── Prometheus scrape → ms-productos ── -->
+<path d="M600,822 C600,770 700,740 810,700 L810,512" stroke="#7c3aed" stroke-width="1.2" stroke-dasharray="4,3" fill="none" marker-end="url(#arr-purple)"/>
+
+<!-- ── Prometheus scrape → ms-pedidos ── -->
+<path d="M628,822 C628,780 900,770 1200,680 L1200,512" stroke="#7c3aed" stroke-width="1.2" stroke-dasharray="4,3" fill="none" marker-end="url(#arr-purple)"/>
+<text x="860" y="810" class="node-sub" text-anchor="middle" fill="#7c3aed">scrape /metrics (15s)</text>
+
+<!-- ── Grafana ← Prometheus (pull datasource) ── -->
+<line x1="628" y1="910" x2="694" y2="910" stroke="#10b981" stroke-width="2" marker-end="url(#arr-green)"/>
+<text x="660" y="903" class="node-sub" text-anchor="middle" fill="#10b981">pull :9090</text>
+
+<!-- ── ConfigMap → ms-pedidos (envFrom) ── -->
+<path d="M1185,128 C1185,170 1280,180 1280,210" stroke="#475569" stroke-width="1.2" stroke-dasharray="3,3" fill="none" marker-end="url(#arr-gray)"/>
+<text x="1248" y="167" class="node-sub" fill="#475569">envFrom</text>
+
+<!-- ── Secret → ms-usuarios (secretKeyRef) ── -->
+<path d="M1310,128 C1200,155 900,165 720,210" stroke="#475569" stroke-width="1.2" stroke-dasharray="3,3" fill="none" marker-end="url(#arr-gray)"/>
+<text x="1020" y="155" class="node-sub" text-anchor="middle" fill="#475569">secretKeyRef</text>
+
+<!-- ── Spark → DB export ── -->
+<!-- Spark external (left col) → Spark monitoring node -->
+<path d="M116,220 C116,600 900,1050 1120,960" stroke="#4c1d95" stroke-width="1.2" stroke-dasharray="4,3" fill="none" marker-end="url(#arr-purple)"/>
+<text x="420" y="720" class="node-sub" text-anchor="middle" fill="#a78bfa" transform="rotate(-75,420,720)">dataset export</text>
+
+</svg>
+  </div><!-- /arch-svg-wrap -->
+
+  <!-- ── LEGEND CARDS (below diagram) ── -->
+  <div class="legend-cards">
+    <div class="lcard">
+      <h4 style="color:#00d4ff">🔵 Comunicación Síncrona</h4>
+      <p>Todo el tráfico entre cliente → Ingress → microservicios es REST HTTP síncrono. El cliente espera la respuesta antes de continuar.</p>
+    </div>
+    <div class="lcard">
+      <h4 style="color:#ff6b35">🟠 Llamadas Inter-servicio</h4>
+      <p><code>ms-pedidos</code> llama síncronamente a <code>ms-usuarios</code> y <code>ms-productos</code> vía Axios para validar cliente y producto antes de persistir el pedido.</p>
+    </div>
+    <div class="lcard">
+      <h4 style="color:#a78bfa">🟣 Scrape de métricas</h4>
+      <p>Prometheus hace pull periódico (cada 15s) de <code>/metrics</code> en cada pod de microservicio. No hay push desde los servicios.</p>
+    </div>
+    <div class="lcard">
+      <h4 style="color:#10b981">🟢 Alta Disponibilidad</h4>
+      <p>Cada Deployment tiene <code>replicas: 2</code>. Si un pod falla, el otro sigue atendiendo. Kubernetes lo reinicia automáticamente gracias a liveness/readiness probes.</p>
+    </div>
+  </div>
+
+</div><!-- /arch-container -->
+</div><!-- /page-wrap -->
+</body>
+</html>

@@ -26,5 +26,5 @@ app.get('/metrics', async (req, res) => {
 // 🌍 PUERTO 3001
 const PORT = 3001;
 app.listen(PORT, '0.0.0.0', () => {
-    console.log(`✅ Microservicio de USUARIOS corriendo en: http://microrestaurante.com:${PORT} [MVC MODE]`);
+  console.log(`✅ Microservicio de USUARIOS corriendo en: http://microrestaurante.com:${PORT} [MVC MODE]`);
 });
